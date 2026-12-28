@@ -51,7 +51,7 @@ function buatPenumpang(maks){const K={},_a=new THREE.Matrix4();
     dekat(c,dt){KURSI_A.forEach(([x,z,h],i)=>{const o=asli[i];if(!o)return;const p=c&&c.isi[i];o.visible=!!(p&&p.warna);if(!o.visible)return;const [X,Z]=diAngkot(c,x,z),U=o.userData;o.position.set(X,LANTAI_A,Z);o.rotation.y=c.yaw+h*Math.PI/2;
         const w=U.warna;w[1].copy(p.warna);w[6].copy(p.warna);const t=performance.now()/1000;U.tengok=[i===7?Math.sin(t*.4)*.25:Math.sin(t*.23+i*2.1)*.7,i===7?0:Math.sin(t*.17+i)*.15];duduki(o,i===7?'sopir':'duduk',dt)})}}}
 // tokoh di dalam kabin memakai mesh sedang walaupun dekat, supaya tetap ringan
-function duduki(o,gaya,dt){pose(o,gaya,0,dt);const U=o.userData;if(U.lod===0){U.badan.geometry=U.w.padat[1];U.bulu.geometry=U.w.tembus[1]}}
+let urutDuduk=0;function duduki(o,gaya,dt){const U=o.userData;U.tunda=(U.tunda??=urutDuduk++%3)+1;U.akD=(U.akD||0)+dt;if(U.tunda%3&&U.lod>=0&&U.sudah)return;pose(o,gaya,0,Math.min(.15,U.akD));U.akD=0;U.sudah=true;if(U.lod===0){U.badan.geometry=U.w.padat[1];U.bulu.geometry=U.w.tembus[1]}}
 const BAJU_A=['#3f7fc4','#c94a38','#f2efe6','#4c8f69','#e0ad3c','#7a5a9c','#d98ca4','#7fb0bf','#d9d2c4'];
 const isiBaru=i=>({warna:new THREE.Color(KURSI_A[i][3]==='ratna'||KURSI_A[i][3]==='darto'?['#ffffff','#e8d9c0','#cfe0ea'][Math.random()*3|0]:BAJU_A[Math.random()*BAJU_A.length|0])});
 // kursi 0 selalu disisakan untuk pemain, dan satu kursi lain untuk calon penumpang

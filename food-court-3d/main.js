@@ -57,14 +57,14 @@ const lalin=[],armada=buatArmada(sentuh?20:36);{
   // becak berjalan pelan di tepi jalan
   const JB=[bikin(-3.9,false),bikin(3.9,true)];for(let i=0;i<4;i++){const o=buatBecak(...[['#c4342a','#ffc928'],['#2f6fc4','#ffd86a'],['#2a8a5a','#f6f1e4'],['#d9822a','#2f6fc4']][i]),s=orangAcak(i%2?'rizal':'darto'),b=o.userData.badan;s.position.set(0,0,-.8);b.add(s);pasangCaping(s);o.userData.supir=s;if(i!==2){const p=orangAcak();p.position.set(0,.03,.36);b.add(p);o.userData.tamu=p}adegan.add(o);lalin.JB=JB;lalin.push({o,j:JB[i%2],s:(i/4+.1)*JB[i%2].L,v:0,maks:acak(2.2,2.9),x:0,z:0,yaw:0})}
 }
-function gerakLalin(dt){const lebar=c=>c.tipe||c.o.userData.gaya?1.7:.75;const dijalan=warga.filter(n=>Math.abs(n.z-JZ1)<4.7&&!n.angkot?.duduk);for(const c of lalin){let maju=true,dp=1e9,vp=9;const lb=lebar(c);const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),cek=(x,z,r,l=lb)=>{const dx=x-c.x,dz=z-c.z,d=dx*fx+dz*fz;if(d>0&&d<r+c.v*.5&&Math.abs(dx*fz-dz*fx)<l)maju=false};
+function gerakLalin(dt){const lebar=c=>c.tipe||c.o.userData.gaya?1.7:.75;const dijalan=warga.filter(n=>(Math.abs(n.z-JZ1)<4.7||n.st==='naikangkot')&&!n.angkot?.duduk);for(const c of lalin){let maju=true,dp=1e9,vp=9;const lb=lebar(c);const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),cek=(x,z,r,l=lb)=>{const dx=x-c.x,dz=z-c.z,d=dx*fx+dz*fz;if(d>0&&d<r+c.v*.5&&Math.abs(dx*fz-dz*fx)<l)maju=false};
     if(!tumpang)cek(aku.x,aku.z,5);cek(GB.x,GB.z,6);for(const k of kend)if(k!==naik||k.v>-9)cek(k.x,k.z,6.5);for(const q of lalin)if(q!==c&&q.j===c.j){const d=(q.s-c.s+c.j.L)%c.j.L;if(d<dp){dp=d;vp=q.v}if(d<(c.tipe?5.4:3.6)+c.v*.5)maju=false}
     // berhenti sebelum zebra cross, dan selalu mengalah pada orang yang masih di badan jalan
     if(Math.abs(c.z-JZ1)<4){if(!bolehMelaju()){const g=-c.x*Math.sign(fx)-SEBERANG.x;if(g>2.4&&g<4+c.v*.5)maju=false}for(const n of dijalan)cek(n.x,n.z,4,1.7)}
     // becak sewaan melambat menjelang tujuan; becak lain di lajur itu ikut mempercepat supaya tidak menghalangi
     let mk=c.maks;
     // ruas depan pasar padat merayap: gelombang berhenti-jalan, tapi tidak berhenti di atas zebra cross
-    if(c.tipe&&Math.abs(c.z-JZ1)<4&&Math.abs(c.x)<41){mk=Math.min(mk,2.7);const e=-c.x*Math.sign(fx);if((e>6.5||e<-20)&&Math.sin(jamMain*.6+c.s*.1)<-.35)maju=false;if(e>6&&e<11&&dp<e+10.5&&vp<2.2)maju=false}
+    if(c.tipe&&Math.abs(c.z-JZ1)<4&&Math.abs(c.x)<41){const lancar=tumpang?.isi&&c.j===tumpang.j;mk=Math.min(mk,lancar?4.6:2.7);const e=-c.x*Math.sign(fx);if(!lancar&&(e>6.5||e<-20)&&Math.sin(jamMain*.6+c.s*.1)<-.35)maju=false;if(e>6&&e<11&&dp<e+10.5&&vp<2.2)maju=false}
     if(c.sewa)mk=c.maks&&Math.min(mk,Math.max(0,c.sisa)*1.1+.35);else if(tumpang?.sewa&&c.j===tumpang.j)mk=6.2;if(c.isi&&berhentiAngkot(c,dt))maju=false;
     c.v+=((maju?mk:0)-c.v)*Math.min(1,dt*(maju?.8:4));if(c.sewa){c.v=Math.min(c.v,mk);c.sisa-=c.v*dt}c.s=(c.s+c.v*dt)%c.j.L;
     const n=c.j.n.length-1,t=c.s/c.j.L*n,i=t|0,a=c.j.n[i],b=c.j.n[(i+1)%c.j.n.length];c.x=campur(a.x,b.x,t-i);c.z=campur(a.y,b.y,t-i);if(b.x!==a.x||b.y!==a.y)c.yaw=putarKe(c.yaw,Math.atan2(b.x-a.x,b.y-a.y),1-Math.exp(-dt*7));
@@ -86,7 +86,8 @@ function berhentiAngkot(c,dt){const L=c.j.L,sisa=s=>(s-c.s+L)%L;c.jeda=Math.max(
   if(!b){if(!c.jeda)for(const h of HALTE)if(lalin.JA[h.lajur]===c.j){h.s??=titikJalur(c.j,h.x,h.z)-PINTU[1];const d=sisa(h.s);if(d>2.5&&d<12&&(menunggu(h).length&&kursiKosong(c).length||mauTurun(c).length))c.henti={halte:h,s:h.s,batas:40}}return false}
   if(!b.sampai){const d=sisa(b.s);if(d>L/2||d<.05+c.v*.27)b.rem=true;if(!b.rem){if((b.batas-=dt)<0)c.henti=null;return false}if(c.v<.12){b.sampai=true;b.t=0}return true}
   b.t+=dt;let tahan;
-  if(b.halte){if(!b.panggil){b.panggil=true;
+  if(b.halte){const [px,pz]=diAngkot(c,PINTU[0]+.4,PINTU[1]);if(!b.panggil&&b.t<8&&lalin.some(q=>!q.tipe&&q.v>.4&&Math.hypot(q.x-px,q.z-pz)<4.5))return true; // tunggu becak lewat dulu
+    if(!b.panggil){b.panggil=true;b.t=0;
       for(const n of mauTurun(c)){c.isi[n.angkot.k]=null;n.angkot=null;n.kursi=null;n.o.userData.lod=-1;[n.x,n.z]=diAngkot(c,PINTU[0]+.15,PINTU[1]);n.st='turunangkot';n.jalur=[[n.x+acak(-.7,.7),b.halte.z+b.halte.arah*acak(.1,.5)]]}
       const k=kursiKosong(c);for(const n of menunggu(b.halte).slice(0,k.length)){const i=k.shift(),[x,z]=diAngkot(c,...PINTU);c.isi[i]={n};n.angkot={c,k:i,t:0};n.st='naikangkot';n.jalur=[[x,z]]}}
     const naikan=warga.filter(n=>n.st==='naikangkot'&&n.angkot.c===c);if(b.t>12)naikan.forEach(dudukAngkot);tahan=naikan.length>0||b.t<1.5}
@@ -97,11 +98,12 @@ function dudukAngkot(n){n.jalur=[];n.v=0;n.angkot.duduk=true;n.kursi={};n.st='an
 function keHalte(n){const h=HALTE.find(h=>h.z>JZ1===n.z>JZ1),isi=warga.filter(m=>m.halte===h&&(m.st==='kehalte'||m.st==='halte')).map(m=>m.petak),k=[0,1,2,3].find(i=>!isi.includes(i));if(k===undefined)return false;
   pergi(n,h.x+(k-1.5)*.75,h.z+h.arah*(k%2)*.35,'kehalte');n.halte=h;n.petak=k;n.hadap=h.arah>0?Math.PI:0;return true}
 // Pilihan untuk pemain yang berdiri di pinggir jalan
-function aksiAngkot(){let q=null,jd=1e9;for(const c of lalin){if(!c.isi)continue;const [x,z]=diAngkot(c,...PINTU),d=Math.hypot(aku.x-x,aku.z-z);if(d<2.1&&c.v<1.6&&d<jd){q=c;jd=d}}
+function aksiAngkot(){if(!(Math.abs(Math.abs(aku.x)-JX)<8||Math.abs(aku.z-JZ1)<8||Math.abs(aku.z-JZ2)<8))return null;let q=null,jd=1e9;const dekat=new Map(lalin.JA.map(j=>[j,titikJalur(j,aku.x,aku.z)]));for(const c of lalin){if(!c.isi)continue;const [x,z]=diAngkot(c,...PINTU),d=Math.hypot(aku.x-x,aku.z-z);if(d<2.1&&c.v<1.6&&d<jd){q=c;jd=d}}
   if(q)return['F','Naik angkot '+rp(ONGKOS),()=>naikAngkot(q)];
-  for(const c of lalin){if(!c.isi)continue;if(c.henti&&!c.henti.halte&&!c.henti.kiri)return null;const s=titikJalur(c.j,aku.x,aku.z),p=titikDi(c.j,s);if(Math.hypot(p.x-aku.x,p.y-aku.z)>7)continue;const t=titikAman(c.j,s-PINTU[1]),d=(t-c.s+c.j.L)%c.j.L;if(d>3&&d<40&&d<jd){jd=d;q={c,t}}}
+  for(const c of lalin){if(!c.isi)continue;if(c.henti&&!c.henti.halte&&!c.henti.kiri)return null;const s=dekat.get(c.j),p=titikDi(c.j,s);if(Math.hypot(p.x-aku.x,p.y-aku.z)>7)continue;const t=titikAman(c.j,s-PINTU[1]),d=(t-c.s+c.j.L)%c.j.L;if(d>3&&d<40&&d<jd){jd=d;q={c,t}}}
   return q&&['F','Stop angkot',()=>{q.c.henti={s:q.t,batas:60};ucap(aku,'Angkot!');info('Angkotnya menepi, tunggu di pinggir jalan')}]}
-function naikAngkot(c){if(S.uang<ONGKOS)return info('Uangmu kurang untuk ongkos angkot');tumpang=c;aku.v=0;aku.y=0;cy=c.yaw+(pertama?1.3:-.7);cp=pertama?.05:.2;diamTikus=0;if(!sentuh)info('Tekan V untuk melihat dari dalam angkot');audio();sopirDi(c);ucap(SUPIR,pilih(['Ayo, masih kosong satu!','Geser dikit ya, tiga lima!','Lebak Bulus, Lebak Bulus! Langsung berangkat.']));bunyi(523,659)}
+const arahAngkot=c=>{cy=c.yaw+(pertama?1.3:-1.25);cp=pertama?.05:.16};
+function naikAngkot(c){if(S.uang<ONGKOS)return info('Uangmu kurang untuk ongkos angkot');tumpang=c;aku.v=0;aku.y=0;arahAngkot(c);diamTikus=0;if(!sentuh)info('Tekan V untuk melihat dari dalam angkot');audio();sopirDi(c);ucap(SUPIR,pilih(['Ayo, masih kosong satu!','Geser dikit ya, tiga lima!','Lebak Bulus, Lebak Bulus! Langsung berangkat.']));bunyi(523,659)}
 const sopirDi=c=>{const [x,z]=diAngkot(c,KURSI_A[7][0],KURSI_A[7][1]);SUPIR.o.position.set(x,LANTAI_A,z)};
 function bilangKiri(){const c=tumpang;if(c.henti?.kiri)return;c.henti={kiri:true,s:titikAman(c.j,c.s+1+c.v*.5),batas:60};ucap(aku,pilih(['Kiri, Bang!','Kiri depan ya, Bang!']))}
 function turunAngkot(c){tumpang=null;S.uang=Math.max(0,S.uang-ONGKOS);[aku.x,aku.z]=diAngkot(c,3,PINTU[1]);aku.y=0;aku.yaw=c.yaw+Math.PI/2;cy=aku.yaw;dorongKeluar(aku,.32);sopirDi(c);ucap(SUPIR,pilih(['Makasih! Hati-hati turunnya.','Pas ya, ongkosnya. Hati-hati!']));info('Bayar ongkos '+rp(ONGKOS));bunyi(659,784);simpan()}
@@ -172,7 +174,7 @@ function rencana(n){
   const u=pilih(UJUNG);pergi(n,u[0]+acak(-1.5,1.5),u[1]+acak(-1,1),'keujung')}
 function keKursi(n){const k=KURSI.filter(k=>!k.isi);if(!k.length)return pergi(n,...pilih(TITIK),'jalan');const q=pilih(k);pergi(n,q.x,q.z,'kekursi');n.kursi=q;q.isi=n}
 function gerakWarga(dt){for(const n of warga){
-  if(n.angkot?.duduk){const {c,k}=n.angkot,[x,z,h]=KURSI_A[k];n.angkot.t+=dt;[n.x,n.z]=diAngkot(c,x,z);n.yaw=c.yaw+h*Math.PI/2;const d=Math.hypot(n.x-kam.position.x,n.z-kam.position.z);n.o.visible=d<45;n.o.userData.badan.castShadow=false;if(n.tas)n.tas.visible=false;n.o.position.set(n.x,LANTAI_A,n.z);n.o.rotation.y=n.yaw;n.o.userData.tengok=[Math.sin(jamMain*.3+k)*.6,0];if(n.o.visible)duduki(n.o,'duduk',dt);continue}
+  if(n.angkot?.duduk){const {c,k}=n.angkot,[x,z,h]=KURSI_A[k];n.angkot.t+=dt;[n.x,n.z]=diAngkot(c,x,z);n.yaw=c.yaw+h*Math.PI/2;const d=Math.hypot(n.x-kam.position.x,n.z-kam.position.z);n.o.visible=d<45;n.o.userData.badan.castShadow=false;if(n.tas)n.tas.visible=false;n.o.position.set(n.x,LANTAI_A,n.z);n.o.rotation.y=n.yaw;n.o.userData.tengok=[Math.sin(jamMain*.3+k)*.6,0];if(d<25)duduki(n.o,'duduk',dt);continue}
   const d=Math.hypot(n.x-kam.position.x,n.z-kam.position.z);n.o.visible=d<JAUH;n.o.userData.badan.castShadow=d<20;if(n.tas)n.tas.visible=n.belanja>0&&!n.kursi&&d<40;
   if(n.jalur.length&&n.jalur[0][2]&&!n.nyebrang&&!bolehNyebrang()){n.v=0;n.yaw=putarKe(n.yaw,Math.atan2(n.jalur[0][0]-n.x,n.jalur[0][1]-n.z),Math.min(1,dt*4))}
   else if(n.jalur.length){if(n.jalur[0][2])n.nyebrang=true;const[a,b]=n.jalur[0],dx=a-n.x,dz=b-n.z,r=Math.hypot(dx,dz);n.v=campur(n.v,n.laju*(n.nyebrang?1.25:1),Math.min(1,dt*5));
@@ -341,7 +343,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=
   else if(mode==='masak'&&!panelBuka&&!e.repeat){const g=Object.keys(G)['1234'.indexOf(k)],t=Object.keys(T)['567890'.indexOf(k)],l='fgh'.indexOf(k);
     if(g)goreng(g);else if(t)racik('top',t);else if(l>=0)layani(l);else if(k===' '){e.preventDefault();angkatSemua()}else if(k==='b')racik('tuang');else if(k==='q')racik('aduk');else if(k==='x')racik('buang');else if(k==='r')racik('panci');else if(k==='e'||k==='escape')selesaiMasak()}});
 addEventListener('keyup',e=>{tb[e.key.toLowerCase()]=false});addEventListener('blur',()=>{for(const k in tb)tb[k]=false});
-const pandang=()=>{pertama=!pertama};
+const pandang=()=>{pertama=!pertama;if(tumpang?.isi)arahAngkot(tumpang)};
 const lompat=()=>{if(!naik&&!tumpang&&!dorong&&!aku.duduk&&aku.y<=lantaiY()+.01)aku.vy=4.300};
 function lihat(dx,dy,s){cy-=dx*s;cp=jepit(cp+dy*s,-.5,1.200);diamTikus=0}
 const L=$('layar');let geser=null;
@@ -375,7 +377,7 @@ function gerak(dt){
   if(naik){aku.x=naik.x;aku.z=naik.z;aku.yaw=naik.yaw;aku.o.visible=naik.jenis==='motor';aku.o.position.set(naik.x-Math.sin(naik.yaw)*.32,0,naik.z-Math.cos(naik.yaw)*.32);aku.o.rotation.set(0,naik.yaw,0,'YXZ');aku.o.rotation.z=naik.o.userData.badan.rotation.z;pose(aku.o,'motor',0,dt);
     diamTikus+=dt;if(diamTikus>1&&Math.abs(naik.v)>1)cy=putarKe(cy,naik.yaw+(naik.v<-1?0:0),1-Math.exp(-dt*3));return}
   aku.o.rotation.z=0;
-  if(tumpang?.isi){const c=tumpang,[x,z]=diAngkot(c,KURSI_A[0][0],KURSI_A[0][1]);sopirDi(c);aku.x=c.x;aku.z=c.z;aku.yaw=c.yaw+Math.PI/2;aku.v=0;aku.o.position.set(x,LANTAI_A,z);aku.o.rotation.y=aku.yaw;pose(aku.o,'duduk',0,dt);S.energi=Math.min(100,S.energi+dt*.5);diamTikus+=dt;if(diamTikus>2.5)cy=putarKe(cy,c.yaw+(pertama?1.3:-.7),1-Math.exp(-dt*2));return}
+  if(tumpang?.isi){const c=tumpang,[x,z]=diAngkot(c,KURSI_A[0][0],KURSI_A[0][1]);sopirDi(c);aku.x=c.x;aku.z=c.z;aku.yaw=c.yaw+Math.PI/2;aku.v=0;aku.o.position.set(x,LANTAI_A,z);aku.o.rotation.y=aku.yaw;pose(aku.o,'duduk',0,dt);S.energi=Math.min(100,S.energi+dt*.5);diamTikus+=dt;if(diamTikus>2.5)cy=putarKe(cy,c.yaw+(pertama?1.3:-1.25),1-Math.exp(-dt*2));return}
   if(tumpang){const c=tumpang,fx=Math.sin(c.yaw),fz=Math.cos(c.yaw);aku.x=c.x;aku.z=c.z;aku.yaw=c.yaw;aku.v=0;aku.o.position.set(c.x+fx*.36,.03,c.z+fz*.36);aku.o.rotation.y=c.yaw;pose(aku.o,'duduk',0,dt);S.energi=Math.min(100,S.energi+dt*.5);diamTikus+=dt;if(diamTikus>1.5)cy=putarKe(cy,c.yaw+(pertama?0:.75),1-Math.exp(-dt*2));return}
   if(aku.duduk){const k=aku.duduk;S.energi=Math.min(100,S.energi+dt*2);aku.x=k.x;aku.z=k.z;aku.o.position.set(k.x,.03,k.z);aku.yaw=k.yaw;aku.o.rotation.y=k.yaw;const m=aku.makan;pose(aku.o,m?'makan':'duduk',0,dt);
     if(m){const q=piring[m.j],e=Math.min(m.sisa,m.laju*dt);m.sisa-=e;S.energi=Math.min(100,S.energi+e);aku.o.updateMatrixWorld(true);aku.o.userData.B.tanganb.getWorldPosition(q.position);q.position.x+=Math.sin(k.yaw)*.07;q.position.z+=Math.cos(k.yaw)*.07;q.position.y+=.02;q.rotation.y=k.yaw;q.visible=true;if(m.sisa<=.01){selesaiMakan();info(`Kenyang! ${m.n[0].toUpperCase()+m.n.slice(1)}nya enak.`);bunyi(659,784)}}
