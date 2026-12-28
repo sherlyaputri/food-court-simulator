@@ -1,0 +1,26 @@
+// node kemas_aset.mjs <folder ph> <folder webp> <folder keluar> <folder npm>: model + tekstur Poly Haven (CC0) -> aset/*.js
+import fs from 'fs';import path from 'path';import {createRequire} from 'module';import {pathToFileURL} from 'url';
+const [,,dir,web,out,npm]=process.argv;const {MeshoptSimplifier:S}=await import(pathToFileURL(path.join(npm,'node_modules/meshoptimizer/index.js')).href).catch(()=>createRequire(path.join(npm,'x.js'))('meshoptimizer'));await S.ready;
+const uri=f=>'data:image/webp;base64,'+fs.readFileSync(path.join(web,f)).toString('base64');
+// nama: [model, saringan simpul, tekstur, [segitiga dekat, segitiga jauh], galat]
+const K={kursi:['plastic_monobloc_chair_01',/./,'plastic_monobloc_chair_01',[2100,560],.02],ac:['exterior_aircon_unit',/^exterior_aircon_unit$/,'exterior_aircon_unit_01',[1500,220],.04],daunpot:['potted_plant_02',/leaves/,'potted_plant_02_leaves',[4200],.05],pot:['potted_plant_02',/_pot/,'potted_plant_02_pot',[900],.03],lidah:['potted_plant_04',/./,'potted_plant_04',[2600],.03],
+ lampu:['hanging_industrial_lamp',/./,'hanging_industrial_lamp',[1800],.03],tong:['metal_trash_can',/^metal_trash_can($|_(handle|lid))/,'metal_trash_can',[2200],.03],gardu:['utility_box_01',/./,'utility_box_01',[900],.03],gas:['small_lpg_tank',/./,'small_lpg_tank',[2600],.03],dus:['cardboard_box_01',/./,'cardboard_box_01',[900],.05],
+ kipas:['ceiling_fan',/./,'ceiling_fan',[2200],.04],jam:['wall_clock',/./,'wall_clock',[900],.03],mobiltutup:['covered_car',/./,'covered_car',[3600],.03],lubang:['water_manhole_cover',/./,'water_manhole_cover',[900],.03]};
+const TT={5126:Float32Array,5125:Uint32Array,5123:Uint16Array},NK={SCALAR:1,VEC2:2,VEC3:3};let js='window.PERABOT={};\n',tot=0;
+const s64=x=>Buffer.from(x.buffer,x.byteOffset,x.byteLength).toString('base64');
+for(const [n,[mod,re,tex,T,err]] of Object.entries(K)){const d=path.join(dir,'m',mod),j=JSON.parse(fs.readFileSync(path.join(d,mod+'.gltf'))),bin=j.buffers.map(b=>fs.readFileSync(path.join(d,b.uri)));
+  const acc=i=>{const a=j.accessors[i],v=j.bufferViews[a.bufferView],k=NK[a.type],C=TT[a.componentType],o=(v.byteOffset||0)+(a.byteOffset||0),r=new C(a.count*k),b=bin[v.buffer],st=v.byteStride||C.BYTES_PER_ELEMENT*k;for(let q=0;q<a.count;q++)for(let c=0;c<k;c++){const p=o+q*st+c*C.BYTES_PER_ELEMENT;r[q*k+c]=C===Float32Array?b.readFloatLE(p):C===Uint32Array?b.readUInt32LE(p):b.readUInt16LE(p)}return r};
+  const P=[],N=[],U=[],I=[];const rot=(q,v)=>{if(!q)return v;const [x,y,z,w]=q,[a,b,c]=v,ix=w*a+y*c-z*b,iy=w*b+z*a-x*c,iz=w*c+x*b-y*a,iw=-x*a-y*b-z*c;return[ix*w-iw*x-iy*z+iz*y,iy*w-iw*y-iz*x+ix*z,iz*w-iw*z-ix*y+iy*x]};
+  // transformasi bertingkat sampai akar
+  const induk={};j.nodes.forEach((a,i)=>(a.children||[]).forEach(c=>induk[c]=i));
+  j.nodes.forEach((nd,ni)=>{if(nd.mesh===undefined||!re.test(nd.name))return;const naik=(v,nor)=>{for(let q=ni;q!==undefined;q=induk[q]){const a=j.nodes[q];if(!nor&&a.scale)v=v.map((x,i)=>x*a.scale[i]);v=rot(a.rotation,v);if(!nor&&a.translation)v=v.map((x,i)=>x+a.translation[i])}return v};
+    for(const p of j.meshes[nd.mesh].primitives){const m=j.materials[p.material];if(m.alphaMode==='BLEND'||/glass/.test(m.name))continue;const o=P.length/3,a=acc(p.attributes.POSITION),b=acc(p.attributes.NORMAL),c=acc(p.attributes.TEXCOORD_0);for(let i=0;i<a.length;i+=3){P.push(...naik([a[i],a[i+1],a[i+2]]));N.push(...naik([b[i],b[i+1],b[i+2]],1))}U.push(...c);for(const i of acc(p.indices))I.push(i+o)}});
+  let mn=[9,9,9],mx=[-9,-9,-9];P.forEach((v,i)=>{mn[i%3]=Math.min(mn[i%3],v);mx[i%3]=Math.max(mx[i%3],v)});const gx=/lampu|kipas|daunpot|pot|jam/.test(n)?0:(mn[0]+mx[0])/2;for(let i=0;i<P.length;i+=3)P[i]-=gx;
+  let L=T.map(t=>S.simplify(new Uint32Array(I),new Float32Array(P),3,Math.min(I.length,t*3),err*(t<700?3:1),[])[0]);
+  // pakai hanya titik yang tersisa
+  const peta=new Map();for(const l of L)for(const i of l)if(!peta.has(i))peta.set(i,peta.size);const nv=peta.size,sk=Math.max(...P.map(Math.abs)),p=new Int16Array(nv*3),nn=new Int8Array(nv*3),uv=new Float32Array(nv*2);for(const [i,k] of peta){for(let c=0;c<3;c++){p[k*3+c]=Math.round(P[i*3+c]/sk*32767);nn[k*3+c]=Math.round(Math.max(-1,Math.min(1,N[i*3+c]))*127)}uv[k*2]=U[i*2];uv[k*2+1]=U[i*2+1]}
+  const o={sk,P:s64(p),N:s64(nn),U:s64(uv),I:L.map(l=>s64(new Uint16Array([...l].map(i=>peta.get(i))))),d:uri(`m_${tex}_d.webp`),n:uri(`m_${tex}_n.webp`)},t=`PERABOT[${JSON.stringify(n)}]=${JSON.stringify(o)};\n`;js+=t;tot+=t.length;
+  console.log(n,'segitiga',I.length/3,'->',L.map(l=>l.length/3).join('/'),'titik',nv,'ukuran',mn.map(v=>v.toFixed(2)).join(),mx.map(v=>v.toFixed(2)).join(),(t.length/1024|0)+' KB')}
+fs.writeFileSync(path.join(out,'perabot.js'),js);
+const TX={aspal:'asphalt_02',paving:'concrete_pavers_02',plester:'painted_plaster_wall',lumut:'worn_mossy_plasterwall',rolling:'painted_metal_shutter',genteng:'clay_roof_tiles_02',ubin:'interior_tiles',keramik:'long_white_tiles',papan:'laminate_floor_02',rumput:'leafy_grass',seng:'corrugated_iron_02'};
+js='window.TEKS={'+Object.entries(TX).map(([k,v])=>`${k}:["${uri(`t_${v}_d.webp`)}","${uri(`t_${v}_n.webp`)}"]`).join(',\n')+'};\n';fs.writeFileSync(path.join(out,'tekstur.js'),js);console.log('perabot',(tot/1048576).toFixed(2),'MB, tekstur',(js.length/1048576).toFixed(2),'MB');
