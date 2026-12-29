@@ -121,4 +121,30 @@ const buatH={
   kopi:()=>[LP([[.001,.004],[.05,.004],[.07,.013],[.05,.01],[.001,.009]],'#f4f0e8'),LP([[.026,.01],[.036,.02],[.043,.06],[.04,.06],[.034,.024]],'#f4f0e8'),pindah(tonjol(new THREE.RingGeometry(.0001,.0405,30,8),v=>[[v[0],0,-v[1]],Math.sin(Math.hypot(v[0],v[1]*1.4-.006)*480)>0&&Math.hypot(v[0],v[1])<.028?'#f1dcb8':'#8a4f24']),0,.056,0),P(cincin(.014,.004,16),'#f4f0e8',.05,.036,0)]
 };
 const hidangan={};for(const k in buatH){S_(k.length*17+3);hidangan[k]=satu(buatH[k]())}
-return{geo,geoK,bahanGoreng,topping,buatMangkok,matBubur,buburPanci,kubah,matMinyak,matGelembung,matHidang,hidangan,uT,uP,uW,uAduk,satu,pindah,matPolos}})();
+
+/* ---------- bakso, mi ayam, sate ---------- */
+const bahanItem=(o={})=>bahanSaji('hidang',{clearcoat:.45,clearcoatRoughness:.22,...o},'diffuseColor.rgb*=.8+.4*f3(vO*150.);','tj=f3(vO*140.)*.0022;','');
+S_(97);const berwarna=(g,w)=>{g.userData.w=w;return g},satuItem=(...L)=>satu(L);
+const cakar=()=>{const w='#c98d4e',L=[P(kapsul(.011,.05,8),w,0,.012,.03,Math.PI/2),P(bola(.017,10),w,0,.013,-.004)];for(const a of[-.75,0,.75])L.push(helai([[0,.014,-.004],[Math.sin(a)*.022,.022,-.004-Math.cos(a)*.022],[Math.sin(a)*.046,.006,-.004-Math.cos(a)*.044]],.0072,w,8,8,.004));return satu(L)};
+const tusuk=potongan=>satu([P(tabung(.0022,.0022,.21,6),'#d9b36a',0,.012,.02,Math.PI/2),...Array.from({length:4},(_,i)=>potongan(i,-.062+i*.033)).flat()]);
+const geoB={halus:satuItem(pindah(gumpal(.031,3,.08,['#a8896f','#b39479'],4,50),0,.012,0)),urat:satuItem(pindah(gumpal(.035,8,.42,['#8a6850','#9d7c62','#785844'],5,70),0,.012,0)),telurb:satuItem(pindah(gumpal(.043,5,.08,['#ab8c72','#b7987d'],4,40),0,.014,0)),
+  tahub:satuItem(berwarna(kotakBulat(.056,.034,.056,8,6,8,.007),'#d39a45'),pindah(gumpal(.02,4,.15,'#ab8c72',3,60),0,.02,0)),
+  pangsit:satuItem(tonjol(new THREE.PlaneGeometry(.085,.075,20,16).rotateX(-Math.PI/2),v=>{const r=Math.hypot(v[0]*1.1,v[2]);return[[v[0],.004+.022*Math.exp(-((r/.02)**2))+Math.sin(v[0]*190)*.0035*Math.min(1,r/.02),v[2]*(1-Math.abs(v[0])*5)],r<.022?'#e6c58e':'#f3e2ae']}),pindah(gumpal(.017,2,.2,'#d9b184',3,60),0,.008,0)),
+  siomay:satuItem(tonjol(new THREE.CylinderGeometry(.026,.022,.038,28,5),v=>{const a=Math.atan2(v[2],v[0]),k=1+.07*Math.sin(a*9)*(v[1]>0?1:.4);return[[v[0]*k,v[1]+.016,v[2]*k],v[1]>.018?'#c79a7c':'#f0d584']}),P(bola(.0085,8),'#ef8a2c',0,.037,0,0,0,0,1,.5,1)),
+  telurm:satuItem(P(bola(.028,20),'#c79a6a',0,.016,0,0,.5,0,1.25,.95,.95)),ceker:cakar(),
+  sayam:tusuk((i,z)=>[pindah(gumpal(.0155,i*3,.35,['#c98a45','#b3702f','#d9a35c'],3,80),0,.012,z)]),skambing:tusuk((i,z)=>[pindah(gumpal(.0165,i*5+1,.5,['#6e3a20','#84492a','#5a2c17'],3,80),0,.012,z)]),
+  skulit:tusuk((i,z)=>[pindah(gumpal(.0145,i*7+2,.8,['#e0a95a','#c98435','#edc27a'],3,120),0,.012,z)]),stelur:tusuk((i,z)=>[P(bola(.0145,14),'#d8b283',0,.012,z,0,0,0,.95,.95,1.12)])};
+for(const k in geoB)geo[k]=geoK[k]=geoB[k];
+{const p6=(k,r=.052)=>{const a=k*Math.PI/3+.4;return[Math.cos(a)*r,Math.sin(a)*r]},di=(k,r,n,f)=>{const c=p6(k,r),L=[];for(let i=0;i<n;i++){const x=c[0]+ac(-.025,.025),z=c[1]+ac(-.024,.024);L.push(f(x,yb(x,z),z,i))}return satu(L.flat())};
+  const lengkung=(x,y,z,l,r,w)=>{const a=ac(0,6.3);return helai([[x-Math.cos(a)*l,y+.002,z-Math.sin(a)*l],[x+ac(-.006,.006),y+ac(.005,.011),z+ac(-.006,.006)],[x+Math.cos(a)*l,y+.002,z+Math.sin(a)*l]],r,w,7,5)},genang=(k,r,u,w)=>{const c=p6(k,r);return satu([pindah(gumpal(u,k+4,.35,w,4,60).applyMatrix4(new THREE.Matrix4().makeScale(1.2,.38,1)),c[0],yb(...c)+.003,c[1])])};
+  topping.bihun=[di(0,.052,40,(x,y,z)=>lengkung(x,y,z,.018,.0012,pl(['#f7f4ea','#ece7d6']))),matHidang,p6(0)];
+  topping.sawi=[di(1,.052,16,(x,y,z)=>lengkung(x,y,z,.017,ac(.002,.0038),pl(['#4e9238','#72ae50','#cfe0a0','#3c7d2c']))),matDaun,p6(1)];
+  topping.jeruk=[satu([-1,1].flatMap(s=>{const c=p6(1);return[P(new THREE.SphereGeometry(.017,18,9,0,6.3,0,1.57),'#4f8f2a',c[0]+s*.013,yb(...c)+.016,c[1]+s*.009,Math.PI),P(tabung(.0162,.0162,.0015,18),'#d3e08c',c[0]+s*.013,yb(...c)+.0165,c[1]+s*.009)]})),matHidang,p6(1)];
+  topping.bawang=[di(2,.052,60,(x,y,z)=>lengkung(x,y,z,ac(.004,.008),.0013,pl(['#8a4a1c','#b06a2a','#6e3612','#c98840']))),matAyam,p6(2)];
+  topping.kecap=[genang(3,.052,.021,'#1d0c05'),matSambal,p6(3)];
+  topping.acar=[di(4,.045,26,(x,y,z,i)=>P(kotak(.0085,.0065,.0085),['#9cc56a','#f08a2c','#dfe9b8'][i%3],x,y+.005,z,ac(-.4,.4),ac(0,3),ac(-.4,.4))),matHidang,p6(4,.045)];
+  topping.saus=[genang(0,.05,.027,['#a8642e','#b87238','#8f5324']),matSambal,p6(0,.05)]}
+// isi mangkok atau piring, y=0 di permukaan kuah
+const dasar={bakso:satu(irisan(46,0,0,.075,['#f0cf78','#e9c062','#f6dc96'],.001)),mie:satu([...irisan(90,0,0,.07,['#f0cf78','#e9c062','#f6dc96'],.004),...irisan(50,0,0,.045,['#f0cf78','#f6dc96'],.012)]),
+  sate:satu(Array.from({length:9},(_,i)=>{const a=i*.7,r=i?.058:0;return[P(tabung(.021,.021,.013,8),'#f1f0de',Math.cos(a)*r,.006,Math.sin(a)*r,.1,a),P(tabung(.0216,.0216,.009,8),'#b9cf8e',Math.cos(a)*r,.006,Math.sin(a)*r,.1,a)]}).flat())};
+return{geo,geoK,bahanItem,dasar,bahanGoreng,topping,buatMangkok,matBubur,buburPanci,kubah,matMinyak,matGelembung,matHidang,hidangan,uT,uP,uW,uAduk,satu,pindah,matPolos}})();

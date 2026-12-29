@@ -27,7 +27,7 @@ const NASKAH={
   // kios dan gerobak
   tanya:['Pedas atau tidak?','Makan di sini?','Mau tambah apa?'],jawab:['Itu saja dulu.','Sedang saja, makan di sini.','Iya, seperti biasa.'],tunggu:['Oke, ditunggu, ya!','Siap, sebentar!'],
   selamat:['Selamat makan!','Silakan, masih panas.','Makasih, laris manis!'],puas:['Makasih, Mas!','Mantap!','Wah, masih hangat.','Besok saya ke sini lagi.'],
-  protes:['Tolong diaduk, ya.','Yah, kok diaduk?'],lama:['Kelamaan, ah.'],marah:['Woi, hati-hati!','Astaga, pelan-pelan!','Ini tempat orang jalan!'],
+lama:['Kelamaan, ah.'],marah:['Woi, hati-hati!','Astaga, pelan-pelan!','Ini tempat orang jalan!'],
   kaki:{bakso:['Ini baksonya, sambalnya di situ.','Awas, kuahnya panas!'],sate:['Sepuluh tusuk, bumbu kacangnya banyak!','Monggo, masih panas dari arang.'],nasgor:['Nasi gorengnya, telurnya setengah matang.','Pakai kerupuk, ya!'],es:['Es cendolnya, seger!','Gula arennya asli, lho.']},
   // karyawan dan kurir pemain
   staf:{mulai:['Siap, Bos! Saya mulai kerja hari ini.'],habis:['Bahannya habis, Bos.'],antar:['Siap, saya antar sekarang!'],sampai:['Beres, pesanannya sudah sampai.'],belanja:['Saya belanja bahan dulu, ya.'],isi:['Bahannya sudah saya isi, Bos.'],kurang:['Uangnya kurang buat belanja, Bos.']},
@@ -40,7 +40,10 @@ const NASKAH={
   meja:[[[0,'Sudah lama tidak ketemu, ya!'],[1,'Iya, sibuk terus. Apa kabar?'],[0,'Baik. Cuma jalannya macet terus.'],[1,'Namanya juga Jakarta.']],[[0,'Enak, ya, makanannya.'],[1,'Iya, sambalnya mantap.'],[0,'Besok ke sini lagi, yuk.'],[1,'Boleh, tapi traktir, ya!']],[[0,'Tim bubur diaduk atau tidak?'],[1,'Tidak diaduk, dong.'],[0,'Wah, kita tidak bisa berteman.'],[1,'Hahaha, ada-ada saja!']],[[0,'Harga cabai naik lagi, lho.'],[1,'Masa? Kemarin masih murah.'],[0,'Harus pintar nawar kalau di pasar.'],[1,'Betul, jangan malu-malu.']],[[0,'Habis ini mau ke mana?'],[1,'Pulang saja, naik angkot.'],[0,'Bareng, ya. Searah, kok.']]]};
 // sapaan selalu satu frasa utuh: satu suku kata seperti "Pak" yang direkam sendirian terdengar terpotong
 const permisi=s=>`Permisi, ${s},`,halo=s=>pilih([`Halo, ${s}!`,`Apa kabar, ${s}?`,permisi(s)]);
-const TOPPING_SEBUT=['ayam','cakwe','kacang','kerupuk','seledri','sambal'],GORENG_SEBUT=['tempe','bakwan','tahu isi','pisang'];
+const TOPPING_SEBUT=[...new Set(Object.values(DAGANGAN).flatMap(d=>Object.values(d.top)))].map(t=>t.toLowerCase()),GORENG_SEBUT=Object.values(DAGANGAN.gorengan.item).map(g=>g.n.toLowerCase()),LAIN_SEBUT=Object.values(DAGANGAN).slice(1);
+/* Pesanan pembeli: p.g = item dan jumlahnya, p.b = mangkok, p.d = jenis dagangan */
+function kataPesanan(p){const d=DAGANGAN[p.d||'gorengan'],it=Object.entries(p.g).map(([k,q])=>`${d.item[k].n.toLowerCase()} ${ANGKA[q]},`),b=p.b?[d.pesan[p.b.aduk?1:0]]:[];
+  return d.id==='gorengan'?[...it,...b].join('|sama '):[...b,...it.map(t=>'tambah '+t)].join('|')}
 
 /* 0 = pembeli, 1 = penjual */
 function dialogTawar(jenis,sp){const d=DAGANG[jenis]||DAGANG.sayur,t=bulatHarga(d.h*.6),j=bulatHarga(d.h*.8),N=NASKAH,a=pilih([0,0,1,2]);
@@ -48,14 +51,15 @@ function dialogTawar(jenis,sp){const d=DAGANG[jenis]||DAGANG.sayur,t=bulatHarga(
     ...(a===0?[[1,`${pilih(N.belum)}|${sebutHarga(j)}|${pilih(N.pas)}`],[0,pilih(N.bungkus)],[1,pilih(N.laku)]]:a===1?[[1,pilih(N.setuju)],[0,pilih(N.bungkus)],[1,pilih(N.laku)]]:[[1,`${pilih(N.belum)}|${sebutHarga(j)}`],[0,pilih(N.pergi)],[1,Math.random()<.5?`${N.panggil[0]}|${pilih(N.setuju)}`:N.balik[0]]])]}
 const dialogPesan=(menu,sp)=>[[0,`${permisi(sp)}|${menu} satu, ya.`],[1,pilih(NASKAH.tanya)],[0,pilih(NASKAH.jawab)],[1,pilih(NASKAH.tunggu)]];
 
-const TUGAS_STAF={lia:['mulai','habis'],bayu:['mulai','habis'],rizal:['mulai','antar','sampai'],darto:['mulai','belanja','isi','kurang']};
+const TUGAS_STAF={lia:['mulai','habis'],bayu:['mulai','habis'],sari:['mulai','habis'],ratna:['mulai','habis'],rizal:['mulai','habis','antar','sampai'],darto:['mulai','habis','belanja','isi','kurang']};
 const PROFIL=['pemain','bayu','rizal','darto','haji','sari','lia','ratna','nenek'],PRIA=['bayu','rizal','darto','haji'],kunciTeks=t=>t.trim().toLowerCase();
 /* Daftar rekaman tiap profil suara. LAPAK dkk. berasal dari pasar.js. */
 function daftarRekaman(){const N=NASKAH,H={},beli=[...Object.values(DAGANG).map(d=>d.b+' berapa?'),...HARGA.map(tawarHarga),...N.mahal,...N.bungkus,...N.pergi,...MENU_KIOS.map(m=>m+' satu, ya.')],sebut=[...new Set(Object.values(SAPAAN))],panggil=sebut.map(permisi);
   for(const p of PROFIL){const L=[...panggil,...beli];
     if(p==='pemain')L.push(...sebut.flatMap(s=>[`Halo, ${s}!`,`Apa kabar, ${s}?`]),...N.stop,...N.kiri);
-    else{for(const k of['bagus','belum','nekat','pas','setuju','laku','panggil','balik','lihat','tanya','jawab','tunggu','selamat','puas','protes','lama','marah','obrol'])L.push(...N[k]);L.push(...HARGA.map(sebutHarga),...N.meja.flat().map(b=>b[1]));
-      for(const g of GORENG_SEBUT)for(const q of[1,2,3])L.push(`${g} ${ANGKA[q]},`,`sama ${g} ${ANGKA[q]},`);for(const a of['','sama '])L.push(a+'bubur satu, diaduk, ya.',a+'bubur satu, jangan diaduk, ya.');for(const t of TOPPING_SEBUT)L.push('Kurang '+t+'.','Saya tidak pesan '+t+'.');
+    else{for(const k of['bagus','belum','nekat','pas','setuju','laku','panggil','balik','lihat','tanya','jawab','tunggu','selamat','puas','lama','marah','obrol'])L.push(...N[k]);L.push(...HARGA.map(sebutHarga),...N.meja.flat().map(b=>b[1]));
+      for(const g of GORENG_SEBUT)for(const q of[1,2,3])L.push(`${g} ${ANGKA[q]},`,`sama ${g} ${ANGKA[q]},`);for(const a of['','sama '])L.push(...DAGANGAN.gorengan.pesan.map(t=>a+t));
+      for(const d of LAIN_SEBUT){L.push(...d.pesan);for(const k in d.item)for(const q of[1,2,3])L.push(`tambah ${d.item[k].n.toLowerCase()} ${ANGKA[q]},`)}for(const k in DAGANGAN)L.push(...DAGANGAN[k].protes);for(const t of TOPPING_SEBUT)L.push('Kurang '+t+'.','Saya tidak pesan '+t+'.');
       for(const j in JENIS_LAPAK)L.push(...JENIS_LAPAK[j].teriak);for(const q of[...PELAKU,...MANGKAL])if(q.jenis===p||(q.jenis==='ratna'&&p==='nenek'))L.push(...q.teriak);
       if(PRIA.includes(p)&&p!=='haji')L.push(...Object.values(N.kaki).flat(),...N.angkotNaik,...N.angkotTurun,...N.becakNaik,...N.becakSampai,...N.becakTurun);
       if(p==='haji'||p==='nenek')L.push(...N.sepuh);for(const k of TUGAS_STAF[p]||[])L.push(...N.staf[k])}
