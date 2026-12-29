@@ -239,7 +239,8 @@ const pv=new THREE.Vector3();function gambarUcap(){for(let i=ucapan.length;i--;)
 
 /* ---------- suara ---------- */
 let A=null,desis,mesinG,mesinO;
-function audio(){if(A){A.resume();return}try{A=new(window.AudioContext||window.webkitAudioContext)();
+function audio(){if(A){A.resume();return}try{A=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'}); // penyangga besar: suara tidak putus saat gambar sedang berat
+  
   const b=A.createBuffer(1,A.sampleRate*2,A.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(Math.random()<.02?1:.3);
   const isi=(tipe,f,v)=>{const s=A.createBufferSource(),q=A.createBiquadFilter(),g=A.createGain();s.buffer=b;s.loop=true;q.type=tipe;q.frequency.value=f;g.gain.value=v;s.connect(q).connect(g).connect(A.destination);s.start();return g};
   desis=isi('highpass',3500,0);mesinO=A.createOscillator();mesinO.type='sawtooth';mesinG=A.createGain();mesinG.gain.value=0;const f=A.createBiquadFilter();f.type='lowpass';f.frequency.value=420;mesinO.connect(f).connect(mesinG).connect(A.destination);mesinO.start();Suara.siap()}catch{A=null}}

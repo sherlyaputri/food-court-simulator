@@ -1,6 +1,6 @@
 /* Semua kalimat yang diucapkan tokoh. Dipakai oleh permainan dan oleh alat/rekam_suara.py yang merekamnya.
    Tanda | memisahkan potongan rekaman: "Permisi, Pak,|tahu tempenya berapa?" diputar dari dua rekaman, jadi satu potongan bisa dipakai berulang.
-   Kalau mengubah atau menambah kalimat di sini, rekam ulang (lihat alat/LISENSI-SUARA.md); yang belum direkam berbunyi gumaman. */
+   Kalau mengubah atau menambah kalimat di sini, rekam ulang (lihat alat/LISENSI-SUARA.md); yang belum direkam hanya tampil sebagai teks. */
 const SAPAAN={sari:'Mbak',lia:'Kak',ratna:'Bu',nenek:'Nek',bayu:'Mas',rizal:'Bang',darto:'Pak',haji:'Mbah',pemain:'Mas'};
 const ANGKA=['nol','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
 const terbilang=n=>n<12?ANGKA[n]:n<20?ANGKA[n-10]+' belas':ANGKA[n/10|0]+' puluh'+(n%10?' '+ANGKA[n%10]:'');

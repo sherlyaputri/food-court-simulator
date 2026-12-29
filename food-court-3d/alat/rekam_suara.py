@@ -11,24 +11,25 @@ from scipy.signal import butter, sosfilt, resample_poly
 
 # suara, tempo, nada (pengali), usia 0..1 (getar, desah, redup)
 PROFIL = {
-    'pemain': ('M3', 1.10, 1.00, 0), 'bayu': ('M1', 1.12, 1.03, 0), 'rizal': ('M5', 1.08, 1.00, 0), 'darto': ('M4', 1.0, .97, 0),
-    'haji': ('M2', .88, 1.06, 1), 'sari': ('F1', 1.08, 1.00, 0), 'lia': ('F2', 1.12, 1.03, 0), 'ratna': ('F3', 1.02, .97, 0), 'nenek': ('F5', .86, 1.02, 1)}
+    'pemain': ('M3', .97, 1.00, 0), 'bayu': ('M1', 1.0, 1.03, 0), 'rizal': ('M5', 1.08, 1.00, 0), 'darto': ('M4', 1.0, .97, 0),
+    'haji': ('M2', .86, 1.06, 1), 'sari': ('F1', .92, 1.00, 0), 'lia': ('F2', .85, 1.03, 0), 'ratna': ('F3', 1.02, .97, 0), 'nenek': ('F5', .86, 1.02, 1)}
 SR = 24000
+VERSI_USIA = 2  # naikkan kalau usiakan() diubah, supaya rekaman kakek dan nenek dibuat ulang
 
 
 def usiakan(x, u, benih):
-    """Suara sepuh: nada bergetar pelan, kerasnya naik-turun, sedikit serak, frekuensi tinggi meredup."""
+    """Suara sepuh: nada bergetar tipis dan frekuensi tinggi sedikit meredup. Jangan ditebalkan: getar yang kuat terdengar putus-putus."""
     if u < .5:
         return x
     r = np.random.default_rng(benih); n = len(x); t = np.arange(n) / SR
     goyang = np.interp(t, np.arange(0, t[-1] + .3, .12), r.normal(0, 1, len(np.arange(0, t[-1] + .3, .12))))
     fase = 2 * np.pi * np.cumsum(5.2 + .5 * goyang) / SR
-    x = np.interp(np.arange(n) + (.021 / (2 * np.pi * 5.2)) * SR * np.sin(fase) + goyang * 6, np.arange(n), x)  # nada +-2%
-    x = x * (1 - .20 * (.5 + .5 * np.sin(fase + 1.1)))
+    x = np.interp(np.arange(n) + (.009 / (2 * np.pi * 5.2)) * SR * np.sin(fase), np.arange(n), x)  # nada +-0,9%
+    x = x * (1 - .06 * (.5 + .5 * np.sin(fase + 1.1)))
     amplop = sosfilt(butter(2, 18, output='sos', fs=SR), np.abs(x))
-    desah = sosfilt(butter(2, [1200, 5200], 'band', output='sos', fs=SR), r.normal(0, 1, n)) * np.clip(amplop, 0, None) * .22
+    desah = sosfilt(butter(2, [1200, 5200], 'band', output='sos', fs=SR), r.normal(0, 1, n)) * np.clip(amplop, 0, None) * .05
     redup = sosfilt(butter(1, 3600, output='sos', fs=SR), x)
-    return .45 * x + .55 * redup + desah
+    return .65 * x + .35 * redup + desah
 
 
 def rapikan(x, sr, nada, usia, benih):
@@ -52,7 +53,7 @@ def main():
     for p in pilih:
         suara, tempo, nada, usia = PROFIL[p]; gaya = tts.get_voice_style(voice_name=suara); hasil = {}; detik = 0; baru = 0; t0 = time.time()
         for teks in daftar[p]:
-            f = os.path.join(singgah, hashlib.md5(repr((p, PROFIL[p], teks)).encode()).hexdigest() + '.ogg')
+            f = os.path.join(singgah, hashlib.md5(repr((p, PROFIL[p], teks) + ((VERSI_USIA,) if PROFIL[p][3] >= .5 else ())).encode()).hexdigest() + '.ogg')
             if not os.path.exists(f):
                 kata = teks[0].upper() + teks[1:]
                 w, _ = tts.synthesize(kata, voice_style=gaya, lang='id', speed=tempo / nada)
