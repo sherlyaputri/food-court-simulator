@@ -51,9 +51,9 @@ function pose(o,jenis,laju,dt){
   // pinggul mengikuti kaki yang menapak
   const kaki=x=>U.paha*Math.cos(s['p'+x])+U.betis*Math.cos(s['p'+x]+s['b'+x]),berdiri=Math.max(kaki('a'),kaki('b'))+U.mata+(U.tinggiHip-U.pos.paa.y);
   B.pinggul.position.y=tetap&&s.y<.3?berdiri:campur(berdiri,s.y,jepit(s.y/Math.max(.01,T.y||.585),0,1));
-  B.pinggul.rotation.set(s.cx*.35,s.pt,0);B.perut.rotation.set(s.cx*.4,-s.pt*1.1,0);B.dada.rotation.set(s.cx*.25+Math.sin(U.fase*.9+jenis.length)*.006,-s.pt*.8,s.dd);
+  B.pinggul.rotation.set(s.cx*.35,s.pt,0);B.perut.rotation.set(s.cx*.4+(U.bungkuk||0),-s.pt*1.1,0);B.dada.rotation.set(s.cx*.25+Math.sin(U.fase*.9+jenis.length)*.006,-s.pt*.8,s.dd);
   if(lod<2){ // menoleh, berkedip, bicara
-    const t=U.tengok;U.tx=campur(U.tx,t?jepit(t[0],-1.1,1.1):0,1-Math.exp(-dt*5));U.ty=campur(U.ty,t?jepit(t[1],-.4,.4):0,1-Math.exp(-dt*5));B.leher.rotation.set(-s.cx*.4+U.ty*.4,U.tx*.4,0);B.kepala.rotation.set(-s.cx*.45+U.ty*.6,U.tx*.6,0);
+    const t=U.tengok;U.tx=campur(U.tx,t?jepit(t[0],-1.1,1.1):0,1-Math.exp(-dt*5));U.ty=campur(U.ty,t?jepit(t[1],-.4,.4):0,1-Math.exp(-dt*5));B.leher.rotation.set(-s.cx*.4-(U.bungkuk||0)*.7+U.ty*.4,U.tx*.4,0);B.kepala.rotation.set(-s.cx*.45+U.ty*.6,U.tx*.6,0);
     U.kedip-=dt;if(U.kedip<-.13)U.kedip=1.5+Math.random()*4;B.kelopak.rotation.x=U.kedip<0?Math.sin(-U.kedip/.13*Math.PI)*.5:0;
     if(U.bicara>0)U.bicara-=dt;B.rahang.rotation.x=U.bicara>0?.03+Math.sin(U.bicara*17)*.03:0}
   for(const x of['a','b']){const t=x==='a'?1:-1;
@@ -68,6 +68,8 @@ const KULIT=['#d9bd9b','#c4a27d','#cfb08c','#b28f6c','#e2cbb0'],BAJU=['#3f7fc4',
 const JENIS_L=['bayu','darto','rizal','haji'],JENIS_P=['sari','lia','ratna'],NAMA_J={bayu:['Mas Bayu','Dimas','Andi','Mas Ucup'],darto:['Pak Darto','Pak Joko','Koh Hendra'],haji:['Pak Haji Salim','Pak Hasan','Mbah Karto'],rizal:['Bang Rizal','Bli Made','Bang Togar'],lia:['Kak Lia','Ci Mei','Putri'],sari:['Mbak Sari','Neng Dewi','Mbak Ayu','Teh Rina'],ratna:['Bu Ratna','Bu Tuti','Bu Haji Nur']};
 let urutN=0;
 function orangAcak(jenis){const i=urutN++,j=jenis||(i%2?JENIS_P[(i>>1)%3]:JENIS_L[(i>>1)%4]),nn=NAMA_J[j],pl=['darto','ratna'].includes(j);
+  const nenek=j==='ratna'&&(jenis?i%2>0:(i>>1)%2>0),sepuh=nenek||j==='haji';
   const g=buatOrang({jenis:j,kulit:pilih(KULIT),baju:j==='haji'?'#ffffff':pl?pilih(['#ffffff','#e8d9c0','#cfe0ea']):pilih(BAJU),celana:pilih(CELANA),rambut:j==='haji'?'#c9c5bd':j==='darto'?'#75706a':pilih(['#4a3b31','#3c3029','#5f4938']),
-    kain:j==='haji'?'#1d1a1c':pilih(['#e6d3bb','#8a4a63','#40607a','#cf9484','#66754f','#e9e4dc','#7b5a8f']),kain2:pilih(['#3a3f4c','#5a4636','#2f4a46','#6d4a58','#4b4a52'])});
-  g.scale.setScalar(acak(.965,1.035));g.userData.nama=nn[(i/14|0)%nn.length];return g}
+    kain:j==='haji'?'#1d1a1c':nenek?pilih(['#f1eee6','#d9d5cc','#c9bfb0','#b9b4bd']):pilih(['#e6d3bb','#8a4a63','#40607a','#cf9484','#66754f','#e9e4dc','#7b5a8f']),kain2:pilih(['#3a3f4c','#5a4636','#2f4a46','#6d4a58','#4b4a52'])});
+  g.scale.setScalar(acak(.965,1.035)*(nenek?.94:1));g.userData.nama=nenek?['Nek Ijah','Mbah Sum','Nek Rumi','Mbah Tini'][(i/7|0)%4]:nn[(i/14|0)%nn.length];
+  g.userData.suara=nenek?'nenek':j;g.userData.nada=acak(.95,1.05);g.userData.bungkuk=sepuh?(nenek?.2:.13):0;return g}
