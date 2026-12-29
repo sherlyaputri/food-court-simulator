@@ -95,6 +95,14 @@ h1,h2,h3,.big{font-family:"Lilita One","Arial Black",sans-serif;font-weight:400;
 #jempol button{width:64px;height:64px;border-radius:50%;background:var(--gelap);color:#fff;font-weight:800;font-size:13px;border:2px solid #fff8}
 #jempol #bLari{margin-bottom:34px}
 #jempol button[aria-pressed=true]{background:var(--merah)}
+/* menyetir: kiri untuk belok, kanan untuk rem dan gas */
+.pedal{position:absolute;bottom:calc(20px + var(--ab));display:none;align-items:flex-end;gap:10px;pointer-events:auto;touch-action:none}
+#setir{left:calc(16px + var(--al))}#pedal{right:calc(16px + var(--ar))}
+.pedal i{width:78px;height:88px;border-radius:20px;background:var(--gelap);border:2px solid #fff8;color:#fff;font:800 14px/1.1 Figtree,system-ui,sans-serif;display:grid;place-items:center;align-content:center;gap:4px;text-align:center}
+.pedal svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.600;stroke-linecap:round;stroke-linejoin:round}.pedal i *{pointer-events:none}
+#pedal i{width:72px}#pedal [data-a=gas]{height:116px;background:#1f9d55e0}#pedal [data-a=rem]{background:#cf2f22e0}
+.pedal i.on{border-color:#fff;transform:scale(.95);filter:brightness(1.3)}#setir i.on{background:var(--kuning);color:var(--ink);filter:none}
+.sentuh.menyetir .pedal{display:flex}.sentuh.menyetir #stik,.sentuh.menyetir #jempol{display:none}
 body:not(.sentuh) #stik,body:not(.sentuh) #jempol{display:none}
 .sentuh .k{display:none}
 .sentuh #hud{--tepi:10px}
@@ -102,6 +110,7 @@ body:not(.sentuh) #stik,body:not(.sentuh) #jempol{display:none}
 .sentuh #laju{left:4px;bottom:-30px;font-size:20px}
 .sentuh #tugas{left:calc(var(--tepi) + 102px + var(--al));max-width:min(250px,calc(100vw - 320px));font-size:13px;padding:6px 10px 7px}.sentuh #tugas small{font-size:12px}
 .sentuh #aksi{width:calc(100vw - 350px - var(--al) - var(--ar));bottom:calc(14px + var(--ab))}.sentuh #aksi button{padding-inline:14px}
+.sentuh.menyetir #aksi{width:calc(100vw - 376px - var(--al) - var(--ar))}
 
 /* layar pendek: HP mendatar */
 @media(max-height:520px){
@@ -110,6 +119,7 @@ body:not(.sentuh) #stik,body:not(.sentuh) #jempol{display:none}
 .ucap{font-size:12.5px;max-width:190px;padding:5px 9px}#pesan{font-size:14px;padding:6px 13px}
 #telp{top:calc(var(--tepi) + 102px + var(--at));width:226px;font-size:13px;padding:8px 10px 10px}#telp p{margin:1px 0 6px}#telp .btn{min-height:40px}
 #stik{width:112px;height:112px;bottom:calc(14px + var(--ab))}#jempol{bottom:calc(14px + var(--ab))}#jempol button{width:58px;height:58px}#jempol #bLari{margin-bottom:28px}
+.pedal{bottom:calc(12px + var(--ab))}.pedal i{height:80px}#pedal [data-a=gas]{height:104px}
 #kartu{grid-template-columns:repeat(3,minmax(0,170px));padding:calc(8px + var(--at)) calc(176px + var(--ar)) 0 calc(10px + var(--al));gap:6px;justify-content:start}
 #kartu>button{padding:4px 5px 5px;border-radius:11px}#kartu b{font-size:12px}.bar{height:5px;margin:2px 0}
 .row{font-size:13px;gap:0 3px}.row .ic{width:24px;height:24px}.tag{font-size:11px}
@@ -126,14 +136,14 @@ body:not(.sentuh) #stik,body:not(.sentuh) #jempol{display:none}
 @media(max-width:600px){
 #uang{font-size:18px}#status{padding:6px 10px 7px}#status p{font-size:12px;gap:8px}.meter{width:36px}
 .sentuh #tugas{left:calc(var(--tepi) + var(--al));top:calc(var(--tepi) + 104px + var(--at));max-width:190px}.sentuh #laju{left:104px;bottom:4px}
-.sentuh #aksi{width:94vw;bottom:calc(168px + var(--ab))}
+.sentuh #aksi,.sentuh.menyetir #aksi{width:94vw;bottom:calc(168px + var(--ab))}
 #telp{width:210px;top:calc(var(--tepi) + 176px + var(--at))}#panci{flex-basis:100%}#bawahan .btn{flex:1}.ucap{font-size:13px;max-width:190px}
 #dapur{grid-template-columns:minmax(0,1fr);gap:8px;padding:9px 10px calc(10px + var(--ab))}.bh{min-height:54px}.bh .ic{width:34px;height:34px}.g6 .bh{font-size:12px}
 #kartu{padding:calc(62px + var(--at)) 8px 0;gap:6px}#kartu>button{padding:6px 4px}.row .ic{width:26px;height:26px}#kartu b{font-size:13px}
 #panel{padding:10px}#panel header,#panel section,#panel footer{padding-inline:16px}#panel footer{gap:8px}
 }
 @media(orientation:portrait){.sentuh:not(.tegak):not(.berpanel):not(.memasak) #putar{display:block}}
-.memasak #kiri,.memasak #tugas,.memasak #aksi,.memasak #stik,.memasak #jempol,.memasak #alat{display:none}
+.memasak #kiri,.memasak #tugas,.memasak #aksi,.memasak #stik,.memasak #jempol,.sentuh.memasak .pedal,.memasak #alat{display:none}
 .berpanel #hud,.berpanel #masak{visibility:hidden}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -149,6 +159,8 @@ body:not(.sentuh) #stik,body:not(.sentuh) #jempol{display:none}
 <div id="telp" hidden><b id="tn"></b><p id="tt"></p><div><button class="btn" id="tya">Terima <span class="k">T</span></button><button class="btn p" id="tno">Tolak</button></div></div>
 <div id="ucapan"></div>
 <div id="stik"><i></i></div><div id="jempol"><button id="bLari" aria-pressed="false">Lari</button><button id="bLompat">Lompat</button></div>
+<div id="setir" class="pedal"><i data-a="kiri" role="button" aria-label="Belok kiri"><svg viewBox="0 0 24 24"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></i><i data-a="kanan" role="button" aria-label="Belok kanan"><svg viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></i></div>
+<div id="pedal" class="pedal"><i data-a="rem" role="button" id="tRem">Rem</i><i data-a="gas" role="button">Gas</i></div>
 <div id="putar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="8" height="14" rx="1.800" stroke-dasharray="2 2.600" stroke-width="1.300"/><rect x="8" y="14" width="14" height="8" rx="1.800" stroke-width="1.600" fill="#ffc928"/><path d="M13.500 4.500a6 6 0 0 1 5.500 6M16.700 8.600l2.300 2.300 2.300-2.300" stroke-width="1.600"/></svg><h3>Putar HP ke samping</h3><p>Main mendatar lebih lega dan tombolnya lebih mudah dijangkau.</p><div><button class="btn" id="putarYa">Putar layar</button><button class="btn p" id="putarNanti">Tetap tegak</button></div></div>
 </div>
 <div id="masak" hidden>
