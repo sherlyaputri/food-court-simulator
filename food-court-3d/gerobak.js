@@ -23,7 +23,7 @@ function buatGerobak(){
   const minyak=new THREE.Mesh(new THREE.CircleGeometry(.262,48),MK.matMinyak);minyak.rotation.x=-Math.PI/2;minyak.position.set(.5,1.108,-.16);g.add(minyak);
   const isi=new THREE.Mesh(MK.kubah(.192,.004,64,.007),MK.buburPanci);isi.position.set(-.16,1.160,-.16);g.add(isi);
   const {g:mk,isi:bubur,top}=MK.buatMangkok();mk.position.set(-.62,.921,-.29);mk.scale.setScalar(1.2);g.add(mk);
-  const lp=new THREE.PointLight('#ffd9a0',3,5,1.500);lp.position.set(0,2.1,.1);g.add(lp);
+  const lp=new THREE.PointLight('#ffd9a0',3,5,1.500);lp.position.set(0,2.1,.1);if(!RINGAN)g.add(lp);
   const bl=new THREE.Mesh(bola(.045,12),M.lampu);bl.position.set(0,2.180,.1);g.add(bl);
   const hias=new THREE.InstancedMesh(bola(.022,8),M.lampu,16);for(let i=0;i<16;i++)hias.setMatrixAt(i,new THREE.Matrix4().makeTranslation(-1.05+i*.14,2.12-Math.abs(Math.sin(i*1.05))*.05,.7));hias.visible=false;g.add(hias);
   g.userData={minyak,isi,mangkok:mk,bubur,top,lampu:lp,hias};return g;

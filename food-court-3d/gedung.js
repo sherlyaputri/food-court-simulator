@@ -1,6 +1,13 @@
 /* Gedung, kios, dan perabot detail. Tekstur dan sebagian perabot dari Poly Haven (CC0), sisanya dibangun lewat kode.
    Dimuat sebelum dunia.js; fungsi di sini baru dipanggil dari sana. */
 const ASETSIAP=[];
+/* Mode grafis. 'ringan' untuk GPU bawaan laptop/HP: tanpa antialias, bayangan lebih kecil, keramaian dikurangi.
+   Dipilih otomatis dari nama GPU, bisa diganti lewat menu (disimpan di localStorage). Harus tetap selama permainan
+   karena mengubah lampu atau bayangan di tengah jalan memaksa semua shader dikompilasi ulang. */
+const KUNCI_GRAFIS='juragan-grafis';
+const RINGAN=(()=>{let p=null;try{p=localStorage.getItem(KUNCI_GRAFIS)}catch{}if(p==='ringan'||p==='tinggi')return p==='ringan';
+  try{const g=document.createElement('canvas').getContext('webgl'),e=g.getExtension('WEBGL_debug_renderer_info'),n=g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER);g.getExtension('WEBGL_lose_context')?.loseContext();
+    return /Intel(?!.*Arc)|Mali|Adreno|PowerVR|SwiftShader|Basic Render|llvmpipe|Radeon(\(TM\))? (Graphics|Vega|R[2-7] )/i.test(n)}catch{return false}})();
 function gambarTeks(uri,srgb){const t=new THREE.Texture(),i=new Image();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=srgb?4:2;if(srgb)t.colorSpace=THREE.SRGBColorSpace;
   ASETSIAP.push(new Promise(ok=>{i.onload=()=>{t.image=i;t.needsUpdate=true;ok()};i.onerror=ok}));i.src=uri;return t}
 const _tk={},teks=k=>_tk[k]??=[gambarTeks(TEKS[k][0],true),gambarTeks(TEKS[k][1],false)];
@@ -92,7 +99,7 @@ const petakKaca=(w,h,benih,x,y,z,ry=0)=>{const g=P(new THREE.PlaneGeometry(w,h),
 // Semua bagian dikumpulkan per wilayah kota supaya yang di belakang kamera tidak ikut digambar
 class Wilayah{constructor(){this.b={}}
   tambah(k,g,M4){if(M4)g.applyMatrix4(M4);(this.b[k]??=[]).push(g)}
-  jadikan(tanpaBayang=['kaca','etalase','cat','baja','batu','rolling']){for(const k in this.b){const m=mesh(this.b[k],MG[k],!tanpaBayang.includes(k));adegan.add(m)}this.b={}}}
+  jadikan(tanpaBayang=['kaca','etalase','cat','baja','batu','rolling']){for(const k in this.b){const m=mesh(this.b[k],MG[k],!tanpaBayang.includes(k)&&!(RINGAN&&(k==='kainK'||k==='licinK')));adegan.add(m)}this.b={}}}
 const ACLUAR=[];let noPlat=0;
 function terpal(w,y,z,maju,turun,w1,w2,kali=.42){ // kanopi kain bergaris dengan rumbai
   const L=[],n=Math.max(4,Math.round(w/kali)),s=w/n;const lk=t=>[z+maju*t,y-turun*(t*.55+t*t*.45)];
@@ -100,7 +107,7 @@ function terpal(w,y,z,maju,turun,w1,w2,kali=.42){ // kanopi kain bergaris dengan
     const [ze,ye]=lk(1);L.push(P(new THREE.PlaneGeometry(s,.14),c,x,ye-.07,ze),P(new THREE.CircleGeometry(s/2,8,Math.PI,Math.PI),c,x,ye-.14,ze))}
   return L}
 // sisi belakang hiasan fasad tidak pernah terlihat, jadi dibuang
-function tanpaBelakang(g){const n=g.attributes.normal,ix=[];for(let i=0;i<n.count;i+=3)if(n.getZ(i)>-.9||n.getZ(i+1)>-.9)ix.push(i,i+1,i+2);if(ix.length===n.count)return g;const h=new THREE.BufferGeometry();for(const k of['position','normal','uv']){const a=g.attributes[k],s=a.itemSize,o=new Float32Array(ix.length*s);ix.forEach((q,i)=>{for(let c=0;c<s;c++)o[i*s+c]=a.array[q*s+c]});h.setAttribute(k,new THREE.BufferAttribute(o,s))}h.userData.w=g.userData.w;return h}
+function tanpaBelakang(g){const n=g.attributes.normal,a=g.index?g.index.array:null,m=a?a.length:n.count,ix=[];for(let i=0;i<m;i+=3){const p=a?a[i]:i,q=a?a[i+1]:i+1,r=a?a[i+2]:i+2;if(n.getZ(p)>-.9||n.getZ(q)>-.9)ix.push(p,q,r)}if(ix.length!==m)g.setIndex(ix);return g}
 function rukoDetail(W,x,z,lw,ld,h,ry,opsi={}){
   const M4=_t4(x,0,z,ry),T=(k,g,utuh)=>W.tambah(k,k==='dinding'||utuh?g:tanpaBelakang(g),M4),zf=ld/2,nf=Math.round(h/3.5),kol=Math.max(2,Math.round(lw/3.7)),c=lw/kol,wr=pl(WARNARUKO),aks=pl(['#ffffff','#f4efe4','#8d8a84','#b9674a','#5f7d86']),gaya=pl([0,1,2,3]),benih=()=>ac(.02,.98);
   const pelana=nf===2&&ac()>.45,at=h+(pelana?0:.75);

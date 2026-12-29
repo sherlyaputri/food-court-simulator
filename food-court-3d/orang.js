@@ -11,7 +11,7 @@ async function muatOrang(maju,kecil){const N=Object.keys(ORANG);let n=0;for(cons
 // daerah: kulit, baju, celana, sepatu, mata, rambut, kain, kain2
 const KASAR=[.52,.88,.9,.55,.12,.42,.86,.88];
 function bahanOrang(w,warna,tembus){
-  const m=new THREE.MeshStandardMaterial({map:w.map,normalMap:w.nor,normalScale:new THREE.Vector2(.9,.9),side:tembus?THREE.DoubleSide:THREE.FrontSide,alphaTest:tembus?.15:0,alphaToCoverage:tembus});
+  const m=new THREE.MeshStandardMaterial({map:w.map,normalMap:w.nor,normalScale:new THREE.Vector2(.9,.9),side:tembus?THREE.DoubleSide:THREE.FrontSide,alphaTest:tembus?.15:0,alphaToCoverage:tembus&&!RINGAN});
   if(!tembus)m.side=THREE.DoubleSide;
   m.onBeforeCompile=s=>{s.uniforms.uW={value:warna};s.uniforms.uK={value:KASAR};
     s.vertexShader='attribute float aReg;uniform vec3 uW[8];uniform float uK[8];varying vec3 vW;varying float vK,vS;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nint rg=int(aReg+.5);vW=uW[rg];vK=uK[rg];vS=rg==0?1.:0.;');
@@ -34,7 +34,7 @@ function buatOrang(o){
 function pegangan(o){const h=new THREE.Group();h.quaternion.copy(o.userData.R.tab).invert();o.userData.B.tanganb.add(h);return h}
 function pose(o,jenis,laju,dt){
   const U=o.userData,{B,R,s}=U;let f=U.fase+=dt*(laju>3?laju*1.950:laju*4.1);
-  const jr=MATA_KAMERA.distanceTo(o.getWorldPosition(_u)),lod=jr<5.5?0:jr<17?1:2;if(lod!==U.lod){U.lod=lod;U.badan.geometry=U.w.padat[lod];U.bulu.geometry=U.w.tembus[lod];U.bulu.castShadow=lod<2}
+  const jr=MATA_KAMERA.distanceTo(o.getWorldPosition(_u)),lod=jr<(RINGAN?3:5.5)?0:jr<(RINGAN?11:17)?1:2;if(lod!==U.lod){U.lod=lod;U.badan.geometry=U.w.padat[lod];U.bulu.geometry=U.w.tembus[lod];U.bulu.castShadow=lod<2&&!RINGAN}
   const T={la:0,lb:0,sa:-.22,sb:-.22,aa:0,ab:0,pa:0,pb:0,ba:.04,bb:.04,xa:-.085,xb:-.085,tw:1.250,cx:0,dd:0,pt:0,jr:.35,y:0};let tetap=true;
   if(jenis==='jalan'&&laju>.1){const a=Math.min(.9,.27+laju*.115),n=Math.sin(f),k=Math.cos(f),lari=laju>3;T.pa=-n*a-a*.12;T.pb=n*a-a*.12;T.ba=.08+Math.max(0,k+.15)*a*(lari?1.9:1.550);T.bb=.08+Math.max(0,-k+.15)*a*(lari?1.9:1.550);T.la=n*a*.85;T.lb=-n*a*.85;T.sa=lari?-1.5:-.3-Math.max(0,-n)*.3;T.sb=lari?-1.5:-.3-Math.max(0,n)*.3;T.cx=lari?.17:.035;T.pt=n*(lari?.16:.085);T.jr=lari?1:.45}
   else if(jenis==='duduk'){T.pa=T.pb=-1.480;T.ba=T.bb=1.5;T.la=T.lb=-.62;T.sa=T.sb=-.62;T.y=.585;T.xa=T.xb=0;T.cx=-.05;tetap=false}

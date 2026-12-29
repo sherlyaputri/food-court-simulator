@@ -6,19 +6,20 @@ let benih=7;const ac=(a=0,b=1)=>{benih=(benih*16807)%2147483647;return a+benih/2
 /* ---------- penggabung geometri: banyak bagian kecil jadi satu mesh berwarna ---------- */
 const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),_v=new THREE.Vector3(),_s=new THREE.Vector3(),_c=new THREE.Color();
 function P(g,warna,x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=sx,sz=sx){
-  const n=g.index?g.toNonIndexed():g.clone();
+  const n=g.clone(); // indeks dipertahankan supaya GPU tidak menghitung titik yang sama berulang kali
   n.applyMatrix4(_m.compose(_v.set(x,y,z),_q.setFromEuler(_e.set(rx,ry,rz)),_s.set(sx,sy,sz)));
   n.userData={w:warna};return n;
 }
 function gabung(bagian){
-  let n=0;for(const g of bagian)n+=g.attributes.position.count;
-  const p=new Float32Array(n*3),no=new Float32Array(n*3),u=new Float32Array(n*2),c=new Float32Array(n*3);let i=0;
+  let n=0,ni=0;for(const g of bagian){const k=g.attributes.position.count;n+=k;ni+=g.index?g.index.count:k}
+  const p=new Float32Array(n*3),no=new Float32Array(n*3),u=new Float32Array(n*2),c=new Float32Array(n*3),ix=n>65535?new Uint32Array(ni):new Uint16Array(ni);let i=0,q=0;
   for(const g of bagian){const k=g.attributes.position.count;p.set(g.attributes.position.array,i*3);no.set(g.attributes.normal.array,i*3);
     if(g.attributes.uv)u.set(g.attributes.uv.array,i*2);_c.set(g.userData.w||'#fff');
-    for(let j=i;j<i+k;j++){c[j*3]=_c.r;c[j*3+1]=_c.g;c[j*3+2]=_c.b}i+=k}
+    for(let j=i;j<i+k;j++){c[j*3]=_c.r;c[j*3+1]=_c.g;c[j*3+2]=_c.b}
+    if(g.index){const a=g.index.array;for(let j=0;j<a.length;j++)ix[q++]=a[j]+i}else for(let j=0;j<k;j++)ix[q++]=i+j;i+=k}
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(no,3));
-  g.setAttribute('uv',new THREE.BufferAttribute(u,2));g.setAttribute('color',new THREE.BufferAttribute(c,3));return g;
+  g.setAttribute('uv',new THREE.BufferAttribute(u,2));g.setAttribute('color',new THREE.BufferAttribute(c,3));g.setIndex(new THREE.BufferAttribute(ix,1));return g;
 }
 function mesh(bagian,mat,bayang=true){const m=new THREE.Mesh(Array.isArray(bagian)?gabung(bagian):bagian,mat);m.castShadow=bayang;m.receiveShadow=true;return m}
 const kotak=(w,h,d)=>new THREE.BoxGeometry(w,h,d), tabung=(a,b,h,n=20,buka=false)=>new THREE.CylinderGeometry(a,b,h,n,1,buka), bola=(r,n=16)=>new THREE.SphereGeometry(r,n,Math.max(6,n*.7|0)), kapsul=(r,l,n=10)=>new THREE.CapsuleGeometry(r,l,4,n), cincin=(r,t,n=24)=>new THREE.TorusGeometry(r,t,8,n);
@@ -138,7 +139,8 @@ const JX=46, JZ1=30, JZ2=-38, LEBAR=9;
   // tiang listrik, perlengkapan trotoar
   const T1=[],T2=[];for(let x=-84;x<=84;x+=21){T1.push([x+10.5,JZ1+5.6]);T2.push([x-4,JZ2-5.6])}T1.dir=T2.dir=1;for(const L of[T1,T2]){kabelListrik(L,wil(0,L[0][1]));for(const [x,z] of L)halang(x,z,.35,.35,8)}
   for(const k in WL)WL[k].jadikan();
-  const acG=perabot('ac',{}),acI=new THREE.InstancedMesh(acG.geo[1],acG.mat,ACLUAR.length);ACLUAR.forEach(([M4,x,y,z],i)=>acI.setMatrixAt(i,M4.clone().multiply(_t4(x+.02,y-.05,z,0,.95))));acI.castShadow=acI.receiveShadow=true;acI.computeBoundingSphere();adegan.add(acI);
+  const acG=perabot('ac',{}),acI=new THREE.InstancedMesh(acG.geo[1],acG.mat,ACLUAR.length);ACLUAR.forEach(([M4,x,y,z],i)=>acI.setMatrixAt(i,M4.clone().multiply(_t4(x+.02,y-.05,z,0,.95))));acI.castShadow=!RINGAN;acI.receiveShadow=true;acI.frustumCulled=false;adegan.add(acI);
+  DEKAT.push({a:acI,b:null,L:ACLUAR.map(([M4,x,y,z],i)=>{const m=new THREE.Matrix4();acI.getMatrixAt(i,m);return[m.elements[12],m.elements[14],m]}),jarak:RINGAN?45:110}); // unit AC yang jauh tidak digambar
   const TG=[[-17,24.7,.3],[17,24.7,1.4],[-30,JZ1+5.8,2],[8,JZ1+5.8,.5],[52,2,1],[-51.4,-22,2.2]];sebar('tong',TG.map(([x,z,r])=>[x,-.02,z,r,1]));for(const [x,z] of TG)halang(x,z,.6,.6,.9);
   const GD=[[-24.5,JZ1+6.2,Math.PI],[33,JZ1+6.2,Math.PI],[-20,JZ2-6.2,0]];sebar('gardu',GD.map(([x,z,r])=>[x,-.02,z,r,1.15]));for(const [x,z] of GD)halang(x,z,.6,.5,1.2);
   sebar('lubang',[[-20,JZ1+1.6],[15,JZ1-1.8],[-JX+1.5,3],[JX-1.4,-12],[4,JZ2+1.6]].map(([x,z])=>[x,-.015,z,x,1.1]),{bayang:false});
@@ -163,6 +165,8 @@ const JX=46, JZ1=30, JZ2=-38, LEBAR=9;
   adegan.add(mesh(lj,M.logam),mesh(lh,M.jalan,false));
   bangunPasar();
   bangunJalan();
+  // benda kota tidak pernah bergerak, jadi matriksnya cukup dihitung sekali
+  adegan.updateMatrixWorld(true);for(const o of adegan.children)if(o.isMesh)o.matrixAutoUpdate=o.matrixWorldAutoUpdate=false;
 }
 
 /* ---------- jalur pejalan kaki (A* di atas petak 1 m) ---------- */
@@ -195,7 +199,7 @@ const langitMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,f
   if(v.y>.02){vec2 p=v.xz/(v.y+.12)*1.3;float a=n(p)*.5+n(p*2.1)*.27+n(p*4.3)*.15+n(p*9.)*.08;a=smoothstep(.5,.82,a)*smoothstep(.02,.25,v.y);c=mix(c,mix(vec3(1.),sinar+bawah*.6,.45)*(1.-malam*.88),a*.75);
   c+=malam*(1.-a)*step(.9975,h(floor(v.xz/(v.y+.3)*170.)))*.8;}gl_FragColor=vec4(c,1.);}`});
 const langit=new THREE.Mesh(new THREE.SphereGeometry(280,32,20),langitMat);langit.frustumCulled=false;langit.renderOrder=9;adegan.add(langit);
-const surya=new THREE.DirectionalLight('#fff',3);surya.castShadow=true;surya.shadow.mapSize.set(2048,2048);Object.assign(surya.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:1,far:160});surya.shadow.normalBias=.05;surya.shadow.bias=-.0003;
+const surya=new THREE.DirectionalLight('#fff',3);surya.castShadow=true;const LB=RINGAN?20:32;surya.shadow.mapSize.setScalar(RINGAN?1024:2048);Object.assign(surya.shadow.camera,{left:-LB,right:LB,top:LB,bottom:-LB,near:1,far:160});surya.shadow.normalBias=.05;surya.shadow.bias=-.0003;
 const rata=new THREE.HemisphereLight('#cfe4ff','#8a7a62',1);adegan.add(surya,surya.target,rata);adegan.fog=new THREE.Fog('#fff',45,250);
 const lampuDalam=[[-10,-2],[10,-2]].map(([x,z])=>{const p=new THREE.PointLight('#ffce8f',40,32,1.55);p.position.set(x,4.800,z);adegan.add(p);return p});
 const lampuLuar=[0].map(()=>{const p=new THREE.PointLight('#ffb766',0,22,1.600);adegan.add(p);return p});

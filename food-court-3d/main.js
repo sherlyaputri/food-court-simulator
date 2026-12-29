@@ -15,11 +15,11 @@ const C={wajan:Array(8).fill(null),nampan:{},mangkok:null,suhu:0,buka:false,antr
 const slot=()=>S.up.wajan?8:5,muatN=()=>S.up.nampan?20:10,jumlahN=()=>Object.values(C.nampan).reduce((a,b)=>a+b,0);
 
 /* ---------- mesin gambar ---------- */
-let R;try{R=new THREE.WebGLRenderer({canvas:$('layar'),antialias:true,powerPreference:'high-performance'})}catch(e){$('muatTeks').textContent='Browser ini tidak bisa menampilkan 3D. Coba nyalakan akselerasi grafis (WebGL) di pengaturan browser.';throw e}
-R.shadowMap.enabled=true;R.shadowMap.autoUpdate=false;R.shadowMap.needsUpdate=true;let genap=false;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.98;
-let rasio=Math.min(devicePixelRatio||1,sentuh?1.3:1.6);R.setPixelRatio(rasio);let rasioMaks=rasio,tenang=0;
+let R;try{R=new THREE.WebGLRenderer({canvas:$('layar'),antialias:!RINGAN,powerPreference:'high-performance'})}catch(e){$('muatTeks').textContent='Browser ini tidak bisa menampilkan 3D. Coba nyalakan akselerasi grafis (WebGL) di pengaturan browser.';throw e}
+R.shadowMap.enabled=true;R.shadowMap.autoUpdate=false;R.shadowMap.needsUpdate=true;let genap=false;R.shadowMap.type=RINGAN?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.98;
+const HEMAT=sentuh||RINGAN,RMIN=.6;let rasio=Math.min(devicePixelRatio||1,RINGAN?1:sentuh?1.3:1.6);R.setPixelRatio(rasio);let rasioMaks=rasio,tenang=0;
 const kam=new THREE.PerspectiveCamera(60,1,.1,400);adegan.environment=buatPantulan(R);
-try{await muatOrang(p=>$('muatTeks').textContent=`Memanggil warga food court, ${Math.round(p*100)}%`,sentuh)}catch(e){$('muatTeks').textContent='Data tokoh gagal dimuat. Coba muat ulang halaman.';throw e}
+try{await muatOrang(p=>$('muatTeks').textContent=`Memanggil warga food court, ${Math.round(p*100)}%`,HEMAT)}catch(e){$('muatTeks').textContent='Data tokoh gagal dimuat. Coba muat ulang halaman.';throw e}
 $('muatTeks').textContent='Mengecat gedung dan mobil...';await Promise.all(ASETSIAP);
 if(window.IKON)Object.assign(FOTO,IKON);else fotoMakanan(); // ikon.js berisi hasil foto; hapus berkasnya untuk memotret ulang
 function ukur(){R.setSize(innerWidth,innerHeight,false);kam.aspect=innerWidth/innerHeight;kam.updateProjectionMatrix()}addEventListener('resize',ukur);ukur();
@@ -46,12 +46,26 @@ const kend=[{n:'motor',jenis:'motor',o:buatMotor(),x:5,z:17.5,yaw:Math.PI,v:0,st
 const sorot=new THREE.SpotLight('#fff0cf',0,34,.55,.6,1.300);adegan.add(sorot,sorot.target);
 let naik=null,dorong=false,cy=Math.PI,cp=.2,jarak=4.2,pertama=false,diamTikus=9;
 
+/* ---------- hemat gambar ----------
+   Yang jauh atau di luar pandangan kamera disembunyikan sekaligus rangkanya tidak dihitung. Radius 12 m selalu tampil supaya bayangannya tetap ada. */
+const _ar=new THREE.Vector3();let arX=0,arZ=-1,arC=-1;
+function siapPandang(){kam.getWorldDirection(_ar);const l=Math.hypot(_ar.x,_ar.z);if(Math.abs(_ar.y)>.5){arC=-2;return}arX=_ar.x/l;arZ=_ar.z/l;arC=Math.cos(Math.min(3,Math.atan(Math.tan(kam.fov*Math.PI/360)*kam.aspect)+.3))}
+function tampak(o,R){const dx=o.position.x-kam.position.x,dz=o.position.z-kam.position.z,d=Math.hypot(dx,dz);return o.matrixWorldAutoUpdate=o.visible=d<12||(d<R&&dx*arX+dz*arZ>d*arC)}
+/* Satu bahan yang dipakai bergantian oleh mesh biasa, instanced, dan bertulang membuat three.js mencari ulang shader di tiap gambar.
+   Di sini tiap jenis mesh diberi salinan bahannya sendiri. */
+function pisahBahan(){const per=new Map(),dI=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}),dS=dI.clone();
+  adegan.traverse(o=>{if(!o.isMesh||Array.isArray(o.material))return;const m=o.material,j=o.isSkinnedMesh?'s':o.isInstancedMesh?(o.instanceColor?'iw':'i'):'m';
+    if(o.castShadow&&!m.alphaTest&&j!=='m')o.customDepthMaterial=j==='s'?dS:dI;
+    let p=per.get(m);if(!p)per.set(m,p={[j]:m});
+    if(!p[j]){const k=m.clone();k.onBeforeCompile=m.onBeforeCompile;k.customProgramCacheKey=m.customProgramCacheKey;for(const L of[bahan,papanMat,KACA,CATMOBIL])if(L.includes(m))L.push(k);p[j]=k}
+    o.material=p[j]})}
+
 /* ---------- lalu lintas ---------- */
-const lalin=[],armada=buatArmada(sentuh?20:36);{
+const lalin=[],armada=buatArmada(HEMAT?20:36);{
   const bikin=(o,balik)=>{const x=JX+o,a=JZ2-o,b=JZ1+o,r=5+o,p=new THREE.Path();p.moveTo(-x+r,b);p.lineTo(x-r,b);p.absarc(x-r,b-r,r,Math.PI/2,0,true);p.lineTo(x,a+r);p.absarc(x-r,a+r,r,0,-Math.PI/2,true);p.lineTo(-x+r,a);p.absarc(-x+r,a+r,r,-Math.PI/2,-Math.PI,true);p.lineTo(-x,b-r);p.absarc(-x+r,b-r,r,Math.PI,Math.PI/2,true);
     const n=p.getSpacedPoints(600);if(balik)n.reverse();return{n,L:p.getLength()}};
   // dua lajur mobil yang padat, motor menyelip di celah tengah
-  const J=[bikin(-2.2,false),bikin(2.2,true)],JM=[bikin(-.6,false),bikin(.6,true)],W=['#e9e9e6','#23262b','#6d7276','#b9bec2','#e9e9e6','#7a1f1a','#2f4f7a','#17181a'],N=sentuh?20:36;
+  const J=[bikin(-2.2,false),bikin(2.2,true)],JM=[bikin(-.6,false),bikin(.6,true)],W=['#e9e9e6','#23262b','#6d7276','#b9bec2','#e9e9e6','#7a1f1a','#2f4f7a','#17181a'],N=HEMAT?20:36;
   for(let i=0;i<N;i++){const t=['angkot','mpv','hatch','mpv','mpv','angkot','hatch'][i%7];lalin.push({o:{position:new THREE.Vector3(),rotation:{y:0},userData:{roda:[]}},tipe:t,warna:new THREE.Color(t==='angkot'?pilih(['#b3221c','#b3221c','#a81e18','#2f6fb5']):W[(i*3)%8]),rem:0,j:J[i%2],s:(i/N+.01)*J[i%2].L,v:0,maks:acak(6,8.5),x:0,z:0,yaw:0,...(t==='angkot'&&{isi:isiAwal()})})}lalin.JA=J;bangunHalte();
   for(let i=0;i<4;i++){const o=buatMotor(),s=orangAcak();s.position.set(0,0,-.32);o.userData.badan.add(s);o.userData.supir=s;adegan.add(o);lalin.push({o,j:JM[i%2],s:(i/4+.06)*JM[i%2].L,v:0,maks:acak(4.5,6.5),x:0,z:0,yaw:0})}
   // becak berjalan pelan di tepi jalan
@@ -70,7 +84,7 @@ function gerakLalin(dt){const lebar=c=>c.tipe||c.o.userData.gaya?1.7:.75;const d
     const n=c.j.n.length-1,t=c.s/c.j.L*n,i=t|0,a=c.j.n[i],b=c.j.n[(i+1)%c.j.n.length];c.x=campur(a.x,b.x,t-i);c.z=campur(a.y,b.y,t-i);if(b.x!==a.x||b.y!==a.y)c.yaw=putarKe(c.yaw,Math.atan2(b.x-a.x,b.y-a.y),1-Math.exp(-dt*7));
     if(c.tipe)c.rem=campur(c.rem,!maju||c.v<.4?1:0,Math.min(1,dt*9));
     if(c.geser){const k=Math.exp(-dt*1.3);c.geser.x*=k;c.geser.z*=k;c.x+=c.geser.x;c.z+=c.geser.z}
-    c.o.position.set(c.x,0,c.z);c.o.rotation.y=c.yaw;for(const r of c.o.userData.roda)r.userData.putar.rotation.x+=c.v*dt/.32;const u=c.o.userData;if(Math.hypot(c.x-kam.position.x,c.z-kam.position.z)<60){if(u.supir)pose(u.supir,u.gaya||'motor',u.gaya?c.v:0,dt);if(u.tamu)pose(u.tamu,'duduk',0,dt)}}
+    c.o.position.set(c.x,0,c.z);c.o.rotation.y=c.yaw;for(const r of c.o.userData.roda)r.userData.putar.rotation.x+=c.v*dt/.32;const u=c.o.userData;if(!c.tipe&&tampak(c.o,RINGAN?70:110)&&Math.hypot(c.x-kam.position.x,c.z-kam.position.z)<60){if(u.supir)pose(u.supir,u.gaya||'motor',u.gaya?c.v:0,dt);if(u.tamu)pose(u.tamu,'duduk',0,dt)}}
   urusBecak(dt);
   if((tinT-=dt)<0){tinT=acak(4,11);if(lalin.some(c=>c.tipe&&c.v<.3&&Math.hypot(c.x-aku.x,c.z-aku.z)<26))klakson(.022,pilih([1,1.12,.9]))}}
 let tinT=5;
@@ -143,10 +157,10 @@ for(let i=0;i<18;i++){const o=orangAcak(),n={o,nama:o.userData.nama,x:0,z:0,yaw:
   if(i<8){const k=KURSI[(i*13+5)%KURSI.length];k.isi=n;Object.assign(n,{kursi:k,x:k.x,z:k.z,yaw:k.yaw,st:i%2?'makan':'duduk',t:acak(10,50)})}else{const p=TITIK[i%TITIK.length];n.x=p[0]+acak(-.6,.6);n.z=p[1]+acak(-.4,.4)}
   adegan.add(o);warga.push(n)}
 /* pengunjung pasar: datang dari ujung jalan, belanja di beberapa lapak, sebagian mampir makan di food court, lalu pulang */
-const UJUNG=[[-37.5,41],[37.5,41],[-30,22.5],[30,22.5],[-36,59],[36,59],[-70,39.5],[70,39.5]],JAUH=sentuh?45:75;
+const UJUNG=[[-37.5,41],[37.5,41],[-30,22.5],[30,22.5],[-36,59],[36,59],[-70,39.5],[70,39.5]],JAUH=HEMAT?45:75;
 const TASB=['#f4f1ea','#d8402c','#2f2f33','#e9b84a','#3f9a6a'].map(w=>gabung([P(bola(.13,10),w,0,-.24,0,0,0,0,1,1.15,.62),P(cincin(.05,.007,10),w,0,-.07,0),P(new THREE.ConeGeometry(.045,.2,6),'#4f8f3c',.045,-.08,.01,.2,0,-.35),P(new THREE.ConeGeometry(.04,.18,6),'#6fae3c',-.04,-.09,0,-.2,0,.4)]));
 function tenteng(n){if(!n.tas){n.tas=new THREE.Mesh(pilih(TASB),M.kain);pegangan(n.o).add(n.tas)}return n.tas}
-for(let i=0;i<(sentuh?18:42);i++){const o=orangAcak(),n={o,nama:o.userData.nama,x:0,z:0,yaw:acak(0,6),jalur:[],st:'diam',t:acak(0,5),kursi:null,laju:acak(1.05,1.5),v:0,pasar:true,belanja:0,mau:1+(Math.random()*3|0),kenyang:false};
+for(let i=0;i<(sentuh?18:RINGAN?26:42);i++){const o=orangAcak(),n={o,nama:o.userData.nama,x:0,z:0,yaw:acak(0,6),jalur:[],st:'diam',t:acak(0,5),kursi:null,laju:acak(1.05,1.5),v:0,pasar:true,belanja:0,mau:1+(Math.random()*3|0),kenyang:false};
   const lp=LAPAK[(i*7+3)%LAPAK.length],s=lp.titik[i%lp.titik.length],k=i%4===1&&KURSI[(i*7+3)%KURSI.length];if(k&&!k.isi){k.isi=n;Object.assign(n,{kursi:k,x:k.x,z:k.z,yaw:k.yaw,st:'makan',t:acak(8,50),belanja:n.mau,kenyang:true});tenteng(n)}else if(i%3!==2&&!s.isi){n.titik=s;s.isi=n;n.x=s.x;n.z=s.z;n.hadap=n.yaw=lp.yaw+Math.PI;n.rendah=lp.duduk&&i%2>0;n.st='belanja';n.t=acak(1,12)}else{const p=UJUNG[i%UJUNG.length];n.x=p[0]+acak(-2,2);n.z=p[1]+acak(-1,1)}
   if(i%9===4&&['sari','lia','ratna'].includes(o.userData.w.jenis))pasangBakul(o);
   adegan.add(o);warga.push(n)}
@@ -174,8 +188,8 @@ function rencana(n){
   const u=pilih(UJUNG);pergi(n,u[0]+acak(-1.5,1.5),u[1]+acak(-1,1),'keujung')}
 function keKursi(n){const k=KURSI.filter(k=>!k.isi);if(!k.length)return pergi(n,...pilih(TITIK),'jalan');const q=pilih(k);pergi(n,q.x,q.z,'kekursi');n.kursi=q;q.isi=n}
 function gerakWarga(dt){for(const n of warga){
-  if(n.angkot?.duduk){const {c,k}=n.angkot,[x,z,h]=KURSI_A[k];n.angkot.t+=dt;[n.x,n.z]=diAngkot(c,x,z);n.yaw=c.yaw+h*Math.PI/2;const d=Math.hypot(n.x-kam.position.x,n.z-kam.position.z);n.o.visible=d<45;n.o.userData.badan.castShadow=false;if(n.tas)n.tas.visible=false;n.o.position.set(n.x,LANTAI_A,n.z);n.o.rotation.y=n.yaw;n.o.userData.tengok=[Math.sin(jamMain*.3+k)*.6,0];if(d<25)duduki(n.o,'duduk',dt);continue}
-  const d=Math.hypot(n.x-kam.position.x,n.z-kam.position.z);n.o.visible=d<JAUH;n.o.userData.badan.castShadow=d<20;if(n.tas)n.tas.visible=n.belanja>0&&!n.kursi&&d<40;
+  if(n.angkot?.duduk){const {c,k}=n.angkot,[x,z,h]=KURSI_A[k];n.angkot.t+=dt;[n.x,n.z]=diAngkot(c,x,z);n.yaw=c.yaw+h*Math.PI/2;const d=Math.hypot(n.x-kam.position.x,n.z-kam.position.z);tampak(n.o,45);n.o.userData.badan.castShadow=false;if(n.tas)n.tas.visible=false;n.o.position.set(n.x,LANTAI_A,n.z);n.o.rotation.y=n.yaw;n.o.userData.tengok=[Math.sin(jamMain*.3+k)*.6,0];if(d<25)duduki(n.o,'duduk',dt);continue}
+  const d=Math.hypot(n.x-kam.position.x,n.z-kam.position.z);tampak(n.o,JAUH);n.o.userData.badan.castShadow=d<(RINGAN?13:20);if(n.tas)n.tas.visible=n.belanja>0&&!n.kursi&&d<40;
   if(n.jalur.length&&n.jalur[0][2]&&!n.nyebrang&&!bolehNyebrang()){n.v=0;n.yaw=putarKe(n.yaw,Math.atan2(n.jalur[0][0]-n.x,n.jalur[0][1]-n.z),Math.min(1,dt*4))}
   else if(n.jalur.length){if(n.jalur[0][2])n.nyebrang=true;const[a,b]=n.jalur[0],dx=a-n.x,dz=b-n.z,r=Math.hypot(dx,dz);n.v=campur(n.v,n.laju*(n.nyebrang?1.25:1),Math.min(1,dt*5));
     const hx=aku.x-n.x,hz=aku.z-n.z;if(!naik&&!tumpang&&Math.hypot(hx,hz)<.8&&hx*dx+hz*dz>0){n.v=Math.min(n.v,.5);const k=(hx*dz-hz*dx>0?-1:1)*dt*1.1/(r||1),X=n.x+dz*k,Z=n.z-dx*k;if(!terblok(X,Z)){n.x=X;n.z=Z}else n.v=0} // menyingkir ke samping pemain
@@ -191,8 +205,8 @@ function gerakWarga(dt){for(const n of warga){
   const da=Math.hypot(aku.x-n.x,aku.z-n.z);n.o.userData.tengok=da<3.4&&!naik&&(n.st==='antre'||n.o.userData.bicara>0||da<2.2)?[selisih(n.yaw,Math.atan2(aku.x-n.x,aku.z-n.z)),n.kursi&&!n.jalur.length?-.25:0]:n.st==='belanja'?[Math.sin(jamMain*.6+n.laju*40)*.45,.28]:null;
   n.ak=(n.ak||0)+dt;n.hit=(n.hit||0)+1;if(n.o.visible&&(d<17||n.hit%(d<40?3:5)===0)){pose(n.o,n.jalur.length?'jalan':n.st==='duduk'||n.st==='makan'?n.st:n.st==='belanja'&&n.rendah?'jongkok':'diam',n.v,Math.min(.15,n.ak));n.ak=0}}
   sajikan();
-  for(const p of penjual)if(Math.hypot(p.o.position.x-kam.position.x,p.o.position.z-kam.position.z)<45)pose(p.o,'diam',0,dt);
-  for(const p of pedagang){const d=Math.hypot(p.x-kam.position.x,p.z-kam.position.z),a=Math.hypot(aku.x-p.x,aku.z-p.z);p.o.visible=d<JAUH;p.o.userData.badan.castShadow=d<20;p.ak+=dt;if(!p.o.visible||(d>17&&++p.hit%4))continue;p.o.userData.tengok=a<4.5&&!naik?[selisih(p.o.rotation.y,Math.atan2(aku.x-p.x,aku.z-p.z)),0]:null;pose(p.o,p.gaya,0,Math.min(.15,p.ak));p.ak=0}
+  for(const p of penjual)if(tampak(p.o,45))pose(p.o,'diam',0,dt);
+  for(const p of pedagang){const d=Math.hypot(p.x-kam.position.x,p.z-kam.position.z),a=Math.hypot(aku.x-p.x,aku.z-p.z);tampak(p.o,JAUH);p.o.userData.badan.castShadow=d<(RINGAN?13:20);p.ak+=dt;if(!p.o.visible||(d>17&&++p.hit%4))continue;p.o.userData.tengok=a<4.5&&!naik?[selisih(p.o.rotation.y,Math.atan2(aku.x-p.x,aku.z-p.z)),0]:null;pose(p.o,p.gaya,0,Math.min(.15,p.ak));p.ak=0}
   gerakPasar(jamMain,dt);
   if(mode==='main'&&(teriakT-=dt)<0){teriakT=acak(3.5,7);const L=[...pedagang,...mangkal.filter(b=>!b.c)].filter(p=>Math.hypot(aku.x-p.x,aku.z-p.z)<13);if(L.length){const p=pilih(L);ucap(p,pilih(p.teriak))}}}
 let jamMain=0;const ucapan=[];
@@ -425,8 +439,8 @@ const KENDALI=()=>sentuh?'<p>Stik kiri untuk berjalan dan menyetir. Geser layar 
 // mundurkan kamera pembuka kalau gerobak tersimpan tepat di depannya
 const zAwal=()=>Math.abs(GB.x)<4&&GB.z>9.6&&GB.z<22?GB.z+4.8:14.3;
 function awal(){mode='awal';panel(`<header><h2>Juragan gorengan 3D</h2><p>Kamu pedagang gorengan dan bubur di Pujasera Nusantara. Masak, dorong gerobak, kenalan dengan warga, jalan-jalan ke pasar rakyat di seberang, atau keliling kota naik motor. Terserah kamu.</p></header><section>${KENDALI()}</section><footer><span>${S.layan?`Lanjut dengan ${rp(S.uang)}`:'Modal awal '+rp(S.uang)}</span><button class="btn m" id="mulai">Mulai main</button></footer>`,'awal');$('mulai').onclick=()=>{audio();bunyi(523,659,784);mode='main';tutupPanel();$('hud').hidden=false;cy=Math.PI;kp.set(aku.x,2.500,aku.z+5)}}
-function menu(){if(panelBuka)return;const m=mode;mode='jeda';simpan();panel(`<header><h2>Istirahat dulu</h2><p>${S.layan} pembeli dilayani, ${S.antar} pesanan diantar. Kemajuan tersimpan di browser ini.</p></header><section><h3>Kendali</h3>${KENDALI()}<p>Saat memasak: 1 sampai 4 menggoreng, spasi mengangkat, B tuang bubur, 5 sampai 0 topping, Q aduk, X buang, R aduk panci, F G H melayani.</p></section><footer><button class="btn p" id="ulang">Mulai dari awal</button><button class="btn m" id="lanjut">Lanjut main</button></footer>`);
-  $('lanjut').onclick=()=>{mode=m;tutupPanel()};$('ulang').onclick=e=>{if(!e.target.dataset.y){e.target.dataset.y=1;e.target.textContent='Yakin? Kemajuan akan hilang';return}if(tumpang)tumpang.isi?turunAngkot(tumpang):turunBecak(false);for(const c of lalin)if(c.henti&&!c.henti.halte)c.henti=null;selesaiMakan();aku.duduk=null;bubar();S=baru();C.nampan={};C.mangkok=null;C.buka=false;C.wajan.fill(null);wj.forEach(q=>q.visible=false);misi=tawar=null;tas.visible=tanda.visible=false;$('telp').hidden=true;pasangSimpanan();simpan();mode='main';tutupPanel()}}
+function menu(){if(panelBuka)return;const m=mode;mode='jeda';simpan();panel(`<header><h2>Istirahat dulu</h2><p>${S.layan} pembeli dilayani, ${S.antar} pesanan diantar. Kemajuan tersimpan di browser ini.</p></header><section><h3>Kendali</h3>${KENDALI()}<p>Saat memasak: 1 sampai 4 menggoreng, spasi mengangkat, B tuang bubur, 5 sampai 0 topping, Q aduk, X buang, R aduk panci, F G H melayani.</p></section><footer><button class="btn p" id="grafis">Grafis: ${RINGAN?'ringan':'tinggi'}</button><button class="btn p" id="ulang">Mulai dari awal</button><button class="btn m" id="lanjut">Lanjut main</button></footer>`);
+  $('lanjut').onclick=()=>{mode=m;tutupPanel()};$('grafis').onclick=()=>{simpan();try{localStorage.setItem(KUNCI_GRAFIS,RINGAN?'tinggi':'ringan')}catch{}location.reload()};$('ulang').onclick=e=>{if(!e.target.dataset.y){e.target.dataset.y=1;e.target.textContent='Yakin? Kemajuan akan hilang';return}if(tumpang)tumpang.isi?turunAngkot(tumpang):turunBecak(false);for(const c of lalin)if(c.henti&&!c.henti.halte)c.henti=null;selesaiMakan();aku.duduk=null;bubar();S=baru();C.nampan={};C.mangkok=null;C.buka=false;C.wajan.fill(null);wj.forEach(q=>q.visible=false);misi=tawar=null;tas.visible=tanda.visible=false;$('telp').hidden=true;pasangSimpanan();simpan();mode='main';tutupPanel()}}
 function toko(gulir=0){const m='main';mode='jeda';const br=[...Object.keys(G),'bubur'];
   if(S.uang<4000&&br.every(k=>S.stok[k]<2)&&!jumlahN()){S.uang+=30000;info('Penjaga toko meminjamkan Rp30.000 supaya kamu bisa jualan lagi')}
   panel(`<header><h2>Toko Sembako</h2><p>Bahan yang dibeli langsung masuk ke gerobak.</p></header><section><h3>Bahan</h3><div class="stok dua">${br.map(k=>{const g=G[k]||BB;return`<div>${ic(k)}<span><b>${g.n}</b><small>modal ${rp(g.m)}, jual ${rp(g.j)}</small></span><span></span><span class="big">${S.stok[k]}</span><button class="btn" id="p-${k}" ${S.uang<g.m*5?'disabled':''} aria-label="Beli 5 ${g.n}">+5</button></div>`}).join('')}</div></section><section><h3>Peralatan</h3><div class="upg dua">${Object.entries(U).map(([k,u])=>`<button id="u-${k}" ${S.up[k]||S.uang<u.h?'disabled':''}><span><b>${u.n}</b><small>${u.d}</small></span><em>${S.up[k]?'Punya':rp(u.h)}</em></button>`).join('')}</div></section><footer><span class="big" style="font-size:26px">${rp(S.uang)}</span><button class="btn m" id="tutup">Selesai belanja</button></footer>`);
@@ -440,27 +454,41 @@ function simpan(){try{localStorage.setItem(KEY,JSON.stringify(data()))}catch{}}
 function pasangSimpanan(){[GB.x,GB.z,GB.yaw]=S.g;for(let i=0;i<4;i++)dorongKeluar(GB,.98);pasangGerobak();gambarDapur()}
 
 /* ---------- putaran utama ---------- */
-let akhir=performance.now(),kecil=0,simpanT=0,lambat=0,bingkai=0;
+let akhir=performance.now(),kecil=0,simpanT=0,bingkai=0;
 function perbarui(dt){jamMain+=dt;if(!panelBuka||mode==='awal')aturSeberang(SEBERANG.jam=(SEBERANG.jam||0)+dt);
-  if(!panelBuka){S.menit=(S.menit+dt*(S.menit>1005&&S.menit<1110?.4:1))%1440;S.energi=Math.max(0,S.energi-dt*.05);jalanDapur(dt);jalanMisi(dt);gerakWarga(dt);gerakLalin(dt);gerak(dt)}
-  else if(mode==='awal'){gerakWarga(dt);gerakLalin(dt);gerak(dt)}else{if(desis)desis.gain.value=0;if(mesinG)mesinG.gain.value=0}
+  if(!panelBuka){S.menit=(S.menit+dt*(S.menit>1005&&S.menit<1110?.4:1))%1440;S.energi=Math.max(0,S.energi-dt*.05);siapPandang();jalanDapur(dt);jalanMisi(dt);gerakWarga(dt);gerakLalin(dt);gerak(dt)}
+  else if(mode==='awal'){siapPandang();gerakWarga(dt);gerakLalin(dt);gerak(dt)}else{if(desis)desis.gain.value=0;if(mesinG)mesinG.gain.value=0}
   gerakKamera(dt);
   sorot.intensity=naik?gelap*90:0;if(naik){sorot.position.set(naik.x+Math.sin(naik.yaw)*.9,1,naik.z+Math.cos(naik.yaw)*.9);sorot.target.position.set(naik.x+Math.sin(naik.yaw)*12,0,naik.z+Math.cos(naik.yaw)*12)}
   langit.position.copy(kam.position);armada.gambar(lalin,kam,terangLampu,dt);
   if((kecil-=dt)<0){kecil=.12;aturWaktu(S.menit,aku.x,aku.z);
     $('uang').textContent=rp(S.uang);const m=S.menit|0;$('jam').textContent=String(m/60|0).padStart(2,'0')+'.'+String(m%60).padStart(2,'0');$('rep').textContent=S.rep.toFixed(1).replace('.',',');$('energi').style.transform=`scaleX(${S.energi/100})`;
     $('laju').hidden=!naik;if(naik)$('laju').textContent=Math.round(Math.abs(naik.v)*3.6)+' km/jam';tugas();gambarAksi()}
-  if(mode==='main')gambarPeta();gambarUcap();if((simpanT+=dt)>10&&!panelBuka){simpanT=0;simpan()}
+  if(mode==='main'&&(petaT=!petaT||!RINGAN))gambarPeta();gambarUcap();if((simpanT+=dt)>10&&!panelBuka){simpanT=0;simpan()}
 }
-function putar(t){requestAnimationFrame(putar);const nyata=(t-akhir)/1000;akhir=t;if(document.hidden)return;perbarui(Math.min(.05,Math.max(0,nyata)));R.shadowMap.needsUpdate=(genap=!genap);R.render(adegan,kam);
-  // turunkan mutu otomatis kalau perangkat kewalahan
-  if(++bingkai>60&&nyata<.5){lambat=campur(lambat,nyata,.03);const naik2=lambat<1/50&&rasio<rasioMaks&&++tenang>240;if((lambat>1/26&&rasio>.7)||naik2){rasio=naik2?Math.min(rasioMaks,rasio*1.12):Math.max(.7,rasio*.88);if(!naik2)rasioMaks=Math.max(.7,rasio*1.13);tenang=0;R.setPixelRatio(rasio);ukur();lambat=0;bingkai=0;if(rasio<.85&&surya.shadow.mapSize.x>1024){surya.shadow.mapSize.set(1024,1024);surya.shadow.map?.dispose();surya.shadow.map=null}}}}
+let petaT=false,langkah=1/60;
+function putar(t){requestAnimationFrame(putar);const nyata=(t-akhir)/1000;akhir=t;if(document.hidden)return;
+  // jeda antar-frame diratakan supaya gerakan tidak ikut tersendat saat satu frame terlambat
+  langkah=nyata>.25?1/60:campur(langkah,Math.max(0,nyata),.3);perbarui(Math.min(.05,langkah));R.shadowMap.needsUpdate=(genap=!genap);R.render(adegan,kam);aturMutu(nyata)}
+/* Resolusi otomatis: dinilai tiap 60 frame, sasarannya 50 fps ke atas. Kalau menurunkan resolusi ternyata tidak menolong
+   (yang lambat bukan jumlah piksel), resolusinya dikembalikan supaya gambar tidak buram percuma. */
+let jumlahF=0,lamaF=0,sebelum=0,tahan=0;
+function gantiRasio(r){rasio=r;R.setPixelRatio(r);ukur();bingkai=0}
+function aturMutu(nyata){if(++bingkai<20||nyata>.25)return;jumlahF++;lamaF+=nyata;if(jumlahF<60)return;const rt=lamaF/jumlahF;jumlahF=lamaF=0;
+  if(sebelum){const s=sebelum;sebelum=0;if(rt>s.rt*.95){tahan=20;return gantiRasio(s.rasio)}}
+  if(tahan>0){tahan--;return}
+  if(rt>1/50&&rasio>RMIN){sebelum={rt,rasio};rasioMaks=rasio;tenang=0;gantiRasio(Math.max(RMIN,rasio*.85))}
+  else if(rt<1/58&&rasio<rasioMaks*.95&&++tenang>20){tenang=0;gantiRasio(Math.min(rasioMaks*.95,rasio*1.08))}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(mode==='main'||mode==='masak'))menu()});
 addEventListener('touchstart',()=>{sentuh=true;document.body.classList.add('sentuh')},{once:true,passive:true});if(sentuh)document.body.classList.add('sentuh');
 let sudah=false;function mulai(d){if(sudah)return;sudah=true;let s=d&&d.stok?d:null;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch{}
   if(s&&s.stok){const b=baru();S={...b,...s,stok:{...b.stok,...s.stok},up:{...s.up}};if(!s.senja){S.menit=1035;S.senja=1}}
   pasangSimpanan();aturWaktu(S.menit,0,0);kam.position.set(0,1.900,zAwal());kam.lookAt(0,1.250,7);$('muatTeks').textContent='Menyalakan lampu dan kompor...';wj[0].visible=true;siapkan().finally(()=>{wj[0].visible=false;akhir=performance.now();awal();$('muat').remove();requestAnimationFrame(putar)})}
-async function siapkan(){pantulanKota(R);aturDekat(aku.x,aku.z);aturWaktu(S.menit,0,0);const t=[topG,gelembung,tas,tanda,...SAJI].map(o=>[o,o.visible]);for(const k in MK.topping)topG.add(new THREE.Mesh(...MK.topping[k]));t.forEach(a=>a[0].visible=true);const p=R.compileAsync?R.compileAsync(adegan,kam):null;t.forEach(a=>a[0].visible=a[1]);if(p)await Promise.race([p,new Promise(r=>setTimeout(r,15000))]);topG.clear();gambarGerobak()}
+async function siapkan(){pantulanKota(R);pisahBahan();aturDekat(aku.x,aku.z);aturWaktu(S.menit,0,0);const t=[topG,gelembung,tas,tanda,...SAJI].map(o=>[o,o.visible]);for(const k in MK.topping)topG.add(new THREE.Mesh(...MK.topping[k]));t.forEach(a=>a[0].visible=true);// tekstur dikirim ke GPU sebelum shader dikompilasi; kalau sesudahnya, ia ikut mengantre jauh lebih lama
+  const tx=new Set();adegan.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))for(const k in m)if(m[k]?.isTexture&&!m[k].isRenderTargetTexture&&m[k].image)tx.add(m[k])});for(const q of tx){R.initTexture(q);await new Promise(r=>setTimeout(r))}
+  const p=R.compileAsync?R.compileAsync(adegan,kam):null;t.forEach(a=>a[0].visible=a[1]);if(p)await Promise.race([p,new Promise(r=>setTimeout(r,15000))]);topG.clear();gambarGerobak();
+  // gambar semuanya sekali di balik layar muat, supaya tekstur dan geometri tidak dikirim ke GPU di tengah permainan
+  const u=[];adegan.traverse(o=>{u.push([o,o.visible,o.frustumCulled]);if(!o.isLight)o.visible=true;o.frustumCulled=false});R.shadowMap.needsUpdate=true;R.render(adegan,kam);for(const [o,v,f] of u){o.visible=v;o.frustumCulled=f}}
 window.claude?.hot?.snapshot?.(data);
 /*UJI*/
 window.claude?.hot?.ready?window.claude.hot.ready(mulai):mulai(window.claude?.hot?.data);
