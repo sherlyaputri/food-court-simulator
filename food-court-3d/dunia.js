@@ -61,6 +61,8 @@ function dorongKeluar(o,r,y=0){let kena=false;for(const b of HALANG){if(y>=b.h||
 const KIPAS=[];let kipas=null;function putarKipas(t){if(!kipas)return;KIPAS.forEach(([x,z],i)=>kipas.setMatrixAt(i,_t4(x,5.85,z,-t*(3.6+i*.25),1.35)));kipas.instanceMatrix.needsUpdate=true}
 const adegan=new THREE.Scene(), KURSI=[], KIOS=[], LAMPU=[], PETA=[];
 function lantai(x,z,w,d,mat,y){const g=new THREE.PlaneGeometry(w,d);g.setAttribute('color',new THREE.Float32BufferAttribute(Array(12).fill(1),3));g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,mat);m.position.set(x,y,z);m.receiveShadow=true;adegan.add(m);return m}
+// Lapak milik pemain; ke(X,Z) mengubah posisi di lapak (Z ke arah pembeli) menjadi posisi dunia
+const LAPAKKU={x:20.2,z:-8.9,yaw:-Math.PI/2,ke:(X,Z)=>[20.2-Z,-8.9+X]};
 const JX=46, JZ1=30, JZ2=-38, LEBAR=9;
 {
   siapkanBahan();Object.assign(MG,{licinK:M.licin,kacaK:M.kaca,kainK:M.kain,nyala:M.lampu,layar:new THREE.MeshStandardMaterial({color:'#1c6f8c',emissive:'#5cc6e8',emissiveIntensity:.55})});
@@ -119,6 +121,7 @@ const JX=46, JZ1=30, JZ2=-38, LEBAR=9;
   kios('Es Teh & Jus','Es teh Rp5.000','#e0592a','#ffffff',15,-13.6,0,['#f0a02c','#d8483a','#7bb54a']);
   kios('Toko Sembako','Bahan dan peralatan gerobak','#1b5fa8','#ffffff',-20.600,-1,Math.PI/2,['#f3ead0','#e8b95c','#d9d0b8']);
   kios('Kopi Susu Senja','Kopi susu Rp10.000','#3c2a20','#f3d9a4',20.600,-1,-Math.PI/2,['#5b3a22','#d8b48a','#f6ead6']);
+  lapakDetail(WD,LAPAKKU.x,LAPAKKU.z,LAPAKKU.yaw);halang(21.45,LAPAKKU.z,.9,5.9);halang(20.45,LAPAKKU.z+1.47,2.8,2.95);halang(20.5,LAPAKKU.z-2.87,2.7,.16);
   const kr=[];for(let i=0;i<9;i++)kr.push(P(kapsul(.24,.35,10),pl(['#e6dcc2','#d8c9a0','#efe9d8']),-20.5+ac(-.5,.5),.27+(i>5?.4:0),3.2+(i%6)*.42,0,ac(-.3,.3),Math.PI/2,1,1,1.150));adegan.add(mesh(kr,M.kain));halang(-20.5,4.2,1.6,3,1);
 
   // ---- tanaman pot, tempat sampah ----

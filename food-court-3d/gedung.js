@@ -168,6 +168,20 @@ function papanMenu(judul,L,bg,fg){return tekstur(kanvas(512,320,(x,w,h)=>{x.fill
   L.forEach(([n,r],i)=>{const y=88+i*38;x.fillStyle='#f6efdd';x.textAlign='left';x.fillText(n,22,y);x.fillStyle='#ffc928';x.textAlign='right';x.fillText(r,w-22,y);x.strokeStyle='#fff3';x.setLineDash([2,5]);x.beginPath();x.moveTo(30+x.measureText(n).width+180>w?w-130:240,y+6);x.lineTo(w-90,y+6);x.stroke()});x.textAlign='left'}))}
 const ISIMENU={'Soto Lamongan':[['Soto ayam','12.000'],['Soto daging','16.000'],['Soto babat','15.000'],['Nasi putih','4.000'],['Telur asin','5.000'],['Kerupuk','2.000']],'Ayam Geprek Juara':[['Ayam geprek','14.000'],['Geprek keju','18.000'],['Geprek mozza','22.000'],['Paket nasi + teh','19.000'],['Tahu tempe','6.000'],['Extra sambal','2.000']],'Mie Ayam Pakde':[['Mie ayam','11.000'],['Mie ayam bakso','15.000'],['Mie yamin','13.000'],['Pangsit goreng','7.000'],['Bakso urat','14.000'],['Ceker','5.000']],
  'Nasi Padang Uda':[['Nasi rendang','15.000'],['Nasi ayam pop','16.000'],['Nasi gulai ikan','18.000'],['Dendeng balado','19.000'],['Perkedel','4.000'],['Sayur nangka','5.000']],'Es Teh & Jus':[['Es teh','5.000'],['Es jeruk','8.000'],['Jus alpukat','13.000'],['Jus mangga','12.000'],['Es campur','14.000'],['Air mineral','4.000']],'Toko Sembako':[['Tempe','800'],['Tahu','1.000'],['Pisang','1.200'],['Tepung terigu','12.000'],['Minyak goreng','18.000'],['Beras 5 kg','74.000']],'Kopi Susu Senja':[['Kopi susu','10.000'],['Kopi tubruk','6.000'],['Americano','14.000'],['Cappuccino','18.000'],['Cokelat','15.000'],['Roti bakar','12.000']]};
+/* Lapak yang bisa dibeli pemain. Kiri (x<0) tempat memarkir gerobak, kanan meja karyawan. */
+function lapakDetail(W,x,z,yaw){
+  const M4=_t4(x,.03,z,yaw),T=(k,...L)=>{for(const g of L)W.tambah(k,g,M4)},mr='#cf2f22',kn='#ffc928',tl='#0c7a80';
+  T('keramik',P(kotak(5.62,2.6,.05),'#ffffff',0,1.3,-1.6),P(kotak(2.62,.62,.03),'#ffffff',1.46,.62,1.05));
+  for(const s of[-1,1])T('temb',P(kotak(.14,3.5,2.74),'#efe7d6',s*2.86,1.75,-.28));T('temb',P(kotak(5.86,.14,2.74),'#efe7d6',0,2.76,-.28));
+  T('cat',P(kotak(.1,1,2.5),tl,.08,.5,-.3),P(kotak(2.7,1,.62),tl,1.47,.5,.72),P(kotak(2.72,.055,.72),kn,1.47,.97,.73));
+  T('batu',P(kotak(2.82,.055,.86),'#2b2724',1.45,1.035,.71));T('baja',P(kotak(2.84,.02,.02),'#c9ced0',1.45,1.035,1.15));
+  T('baja',P(kotak(2.6,.04,.5),'#c5cacc',1.48,.9,-1.33),P(kotak(2.6,.82,.03),'#a3a9ab',1.48,.46,-1.11));
+  for(const y of[1.52,2]){T('papan',P(kotak(5.4,.035,.3),'#d8b48a',0,y,-1.42));for(const X of[-2.4,-.8,.8,2.4])T('cat',P(kotak(.03,.16,.24),'#23272a',X,y-.09,-1.44));
+    for(let i=0;i<14;i++){const X=-2.5+i*.38+(i*7%5)*.012;if((i+(y>1.9?1:0))%3)T('licinK',P(tabung(.055,.05,.14,14),[mr,'#e2a62e','#3f7d4a','#e9e2d0'][i%4],X,y+.088,-1.42),P(tabung(.0565,.0565,.012,14),'#c9ced0',X,y+.16,-1.42));else T('licinK',P(kotak(.13,.18,.08),['#e9b84a','#f0e6d0'][i%2],X,y+.11,-1.42,0,.1),P(kotak(.131,.05,.081),mr,X,y+.12,-1.42,0,.1))}}
+  for(const g of terpal(5.7,2.86,1.1,.8,.34,'#f6f1e4',mr,.38))T('terpal',g);
+  T('cat',P(kotak(5.86,1.28,.2),'#26221f',0,3.4,1.02));for(const y of[2.77,4.03])T('cat',P(kotak(5.9,.05,.26),mr,0,y,1.04));
+  for(let i=0;i<4;i++){const X=-2.1+i*1.4;T('cat',P(tabung(.012,.012,.4,6),'#1b1c1e',X,4.14,1.25,1.2),P(tabung(.03,.075,.12,12),'#1b1c1e',X,4.12,1.48,.6))}
+  for(let i=0;i<3;i++)T('nyala',P(kotak(1.2,.03,.09),'#fff',-1.8+i*1.8,2.66,.1))}
 function kiosDetail(W,n,sub,bg,fg,x,z,yaw){
   const M4=_t4(x,.03,z,yaw),T=(k,...L)=>{for(const g of L)W.tambah(k,g,M4)},minum=/Es|Kopi/.test(n),sembako=/Sembako/.test(n);
   // rangka dan dinding
