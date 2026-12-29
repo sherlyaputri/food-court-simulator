@@ -5,7 +5,7 @@
 3. python alat/rekam_suara.py rekaman.json suara folder_singgahan [profil ...]
 Potongan yang sudah ada di folder singgahan tidak direkam ulang.
 """
-import base64, hashlib, io, json, os, sys, time
+import base64, hashlib, io, json, os, re, sys, time
 import numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt, resample_poly
 
@@ -14,6 +14,8 @@ PROFIL = {
     'pemain': ('M3', .97, 1.00, 0), 'bayu': ('M1', 1.0, 1.03, 0), 'rizal': ('M5', 1.08, 1.00, 0), 'darto': ('M4', 1.0, .97, 0),
     'haji': ('M2', .86, 1.06, 1), 'sari': ('F1', .92, 1.00, 0), 'lia': ('F2', .85, 1.03, 0), 'ratna': ('F3', 1.02, .97, 0), 'nenek': ('F5', .86, 1.02, 1)}
 SR = 24000
+# kata yang salah dibaca mesin suara: ditulis ulang hanya saat direkam ('sate' terbaca satu suku kata, 'set')
+EJA = {r'\bsate\b': 'saté', r'\bSate\b': 'Saté', r'\bjjampong\b': 'jampong', r'\btopokki\b': 'topoki', r'\bkimchi\b': 'kimci', r'\bodeng\b': 'odéng'}
 VERSI_USIA = 2  # naikkan kalau usiakan() diubah, supaya rekaman kakek dan nenek dibuat ulang
 
 
@@ -53,9 +55,12 @@ def main():
     for p in pilih:
         suara, tempo, nada, usia = PROFIL[p]; gaya = tts.get_voice_style(voice_name=suara); hasil = {}; detik = 0; baru = 0; t0 = time.time()
         for teks in daftar[p]:
-            f = os.path.join(singgah, hashlib.md5(repr((p, PROFIL[p], teks) + ((VERSI_USIA,) if PROFIL[p][3] >= .5 else ())).encode()).hexdigest() + '.ogg')
+            ucap = teks
+            for a, b in EJA.items():
+                ucap = re.sub(a, b, ucap)
+            f = os.path.join(singgah, hashlib.md5(repr((p, PROFIL[p], ucap) + ((VERSI_USIA,) if PROFIL[p][3] >= .5 else ())).encode()).hexdigest() + '.ogg')
             if not os.path.exists(f):
-                kata = teks[0].upper() + teks[1:]
+                kata = ucap[0].upper() + ucap[1:]
                 w, _ = tts.synthesize(kata, voice_style=gaya, lang='id', speed=tempo / nada)
                 x = rapikan(w, sr, nada, usia, len(teks))
                 if x is None:

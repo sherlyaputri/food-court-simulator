@@ -1,8 +1,8 @@
 /* Gerobak dorong, menghadap +z. */
 /* ---------- gerobak ---------- */
-/* d = entri DAGANGAN. Kompornya wajan (gorengan), panci rebus (bakso, mi ayam), atau panggangan arang (sate). */
+/* d = entri DAGANGAN. Kompornya wajan (gorengan), panci rebus (bakso, jjampong), atau panggangan arang (sate). */
 function buatGerobak(d=DAGANGAN.gorengan){
-  const asli=d.alat==='wajan',kuahM=c=>new THREE.MeshPhysicalMaterial({color:c,roughness:.16,clearcoat:.6,clearcoatRoughness:.08});
+  const asli=d.alat==='wajan',kuahM=c=>new THREE.MeshPhysicalMaterial(d.ganda?{color:c,roughness:.42,specularIntensity:.35,clearcoat:.12,clearcoatRoughness:.15}:{color:c,roughness:.16,clearcoat:.6,clearcoatRoughness:.08});
   const g=new THREE.Group(),kayu=[],cat=[],lgm=[],kain=[];
   cat.push(P(kotak(1.96,.52,.86),d.badan,0,.6,0));
   for(let i=0;i<3;i++)cat.push(P(kotak(.58,.36,.02),i%2?'#f4efe0':d.warna[1],-.64+i*.64,.6,-.435));
@@ -25,12 +25,13 @@ function buatGerobak(d=DAGANGAN.gorengan){
   const kc=mesh([P(kotak(1.9,.44,.012),'#fff',0,1.150,.46),P(kotak(.012,.44,.4),'#fff',-.95,1.150,.26),P(kotak(.012,.44,.4),'#fff',.95,1.150,.26),P(kotak(1.9,.012,.4),'#fff',0,1.370,.26)],M.kaca,false);g.add(kc);
   const s1=new THREE.Mesh(new THREE.PlaneGeometry(1.84,.46),matPapan(papanNama(d.papan[0],...d.warna,640,160,d.papan[1])));s1.position.set(0,.6,.437);g.add(s1);
   const minyak=d.alat==='arang'?new THREE.Mesh(new THREE.PlaneGeometry(.7,.22),new THREE.MeshStandardMaterial({color:'#2a0d05',emissive:'#ff4a12',emissiveIntensity:1.1})):new THREE.Mesh(new THREE.CircleGeometry(asli?.262:.288,48),asli?MK.matMinyak:kuahM(d.kuah));minyak.rotation.x=-Math.PI/2;minyak.position.set(.5,d.alat==='arang'?1.035:1.108,-.16);g.add(minyak);
-  const isi=new THREE.Mesh(MK.kubah(.192,.004,64,.007),asli?MK.buburPanci:kuahM({bakso:d.kuah,mie:'#eee6c8',sate:'#4f7a30'}[d.id]));isi.position.set(-.16,1.160,-.16);g.add(isi);
-  const {g:mk,isi:bubur,top}=MK.buatMangkok();mk.position.set(-.62,.921,-.29);mk.scale.setScalar(1.2);g.add(mk);let pisah=null;
-  if(!asli){bubur.material=kuahM(d.id==='bakso'?d.kuah:d.id==='mie'?'#c9a45a':'#4f7a30');const m=new THREE.Mesh(MK.dasar[d.id],MK.matHidang);m.receiveShadow=true;bubur.add(m);if(d.id!=='bakso'){const p=m.clone();p.scale.setScalar(1.5);p.position.set(-.16,1.165,-.16);g.add(p)}
-    pisah=mesh([P(putar([[.001,.004],[.03,.004],[.05,.04],[.047,.04],[.028,.012],[.001,.01]],20),'#f6f3ea',-.85,.921,-.3),P(tabung(.043,.043,.004,20),d.kuah,-.85,.953,-.3)],M.licin);pisah.visible=false;g.add(pisah)}
+  const isi=new THREE.Mesh(MK.kubah(.192,.004,64,.007),asli?MK.buburPanci:kuahM(d.id==='sate'?'#4f7a30':d.kuah));isi.position.set(-.16,1.160,-.16);g.add(isi);
+  const {g:mk,isi:bubur,top}=MK.buatMangkok();mk.position.set(-.62,.921,-.29);mk.scale.setScalar(1.2);g.add(mk);let pisah=null,ganda=null;
+  if(!asli){bubur.material=kuahM(d.id==='sate'?'#4f7a30':d.kuah);const m=new THREE.Mesh(MK.dasar[d.id],MK.matHidang);m.receiveShadow=true;bubur.add(m);if(d.id==='sate'){const p=m.clone();p.scale.setScalar(1.5);p.position.set(-.16,1.165,-.16);g.add(p)}
+    if(d.ganda){const n=new THREE.Mesh(MK.dasar[d.ganda],MK.matHidang),b=new THREE.Mesh(MK.batu,MK.matHidang);n.receiveShadow=b.castShadow=true;n.visible=b.visible=false;bubur.add(n);mk.add(b);ganda=[m,n,b]}
+    else{pisah=mesh([P(putar([[.001,.004],[.03,.004],[.05,.04],[.047,.04],[.028,.012],[.001,.01]],20),'#f6f3ea',-.85,.921,-.3),P(tabung(.043,.043,.004,20),d.kuah,-.85,.953,-.3)],M.licin);pisah.visible=false;g.add(pisah)}}
   const lp=new THREE.PointLight('#ffd9a0',3,5,1.500);lp.position.set(0,2.1,.1);if(!RINGAN&&asli)g.add(lp);
   const bl=new THREE.Mesh(bola(.045,12),M.lampu);bl.position.set(0,2.180,.1);g.add(bl);
   const hias=new THREE.InstancedMesh(bola(.022,8),M.lampu,16);for(let i=0;i<16;i++)hias.setMatrixAt(i,new THREE.Matrix4().makeTranslation(-1.05+i*.14,2.12-Math.abs(Math.sin(i*1.05))*.05,.7));hias.visible=false;g.add(hias);
-  g.userData={minyak,isi,mangkok:mk,bubur,top,lampu:lp,hias,pisah};return g;
+  g.userData={minyak,isi,mangkok:mk,bubur,top,lampu:lp,hias,pisah,ganda};return g;
 }
