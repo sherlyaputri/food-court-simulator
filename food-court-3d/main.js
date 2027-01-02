@@ -22,7 +22,8 @@ const slot=()=>S.up.wajan?8:5,muatN=()=>S.up.nampan?20:10,jumlahN=()=>Object.val
 /* ---------- mesin gambar ---------- */
 let R;try{R=new THREE.WebGLRenderer({canvas:$('layar'),antialias:!RINGAN,powerPreference:'high-performance'})}catch(e){$('muatTeks').textContent='Browser ini tidak bisa menampilkan 3D. Coba nyalakan akselerasi grafis (WebGL) di pengaturan browser.';throw e}
 R.shadowMap.enabled=true;R.shadowMap.autoUpdate=false;R.shadowMap.needsUpdate=true;let genap=false;R.shadowMap.type=RINGAN?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.98;
-const HEMAT=sentuh||RINGAN,RMIN=.6;let rasio=Math.min(devicePixelRatio||1,RINGAN?1:sentuh?1.3:1.6);R.setPixelRatio(rasio);let rasioMaks=rasio,tenang=0;
+// ketajaman: mendekati piksel asli layar, dibatasi jumlah pikselnya supaya monitor besar tidak keberatan
+const HEMAT=sentuh||RINGAN,DPR=devicePixelRatio||1,RAWAL=Math.min(DPR,sentuh?1.75:RINGAN?1.25:2,Math.max(1,Math.sqrt((RINGAN?1.9e6:4e6)/(innerWidth*innerHeight)))),RMIN=Math.min(RAWAL,sentuh?1.1:.75);let rasio=RAWAL;R.setPixelRatio(rasio);let rasioMaks=rasio,tenang=0;
 const kam=new THREE.PerspectiveCamera(60,1,.1,400);adegan.environment=buatPantulan(R);
 try{await muatOrang(p=>$('muatTeks').textContent=`Memanggil warga food court, ${Math.round(p*100)}%`,HEMAT)}catch(e){$('muatTeks').textContent='Data tokoh gagal dimuat. Coba muat ulang halaman.';throw e}
 $('muatTeks').textContent='Mengecat gedung dan mobil...';await Promise.all(ASETSIAP);
@@ -51,8 +52,9 @@ const aku={o:buatOrang({jenis:'pemain',kulit:'#cfb08c',baju:'#f4f0e6',kain:'#cf2
 const tas=mesh([P(kotak(.2,.24,.12),'#f4efe4',0,-.42,.02),P(cincin(.05,.006,12),'#cf2f22',0,-.28,.02)],M.kain);tas.visible=false;tas.position.y=.2;pegangan(aku.o).add(tas);
 for(const d of DL){d.o=buatGerobak(d);adegan.add(d.o)}let ger=DA.o;
 const kend=[{n:'motor',jenis:'motor',o:buatMotor(),x:5,z:17.5,yaw:Math.PI,v:0,st:0,r:.5,maks:15,gas:7},{n:'mobil',jenis:'mobil',o:buatMobil('#d8dcdf','mpv',1),x:-9.200,z:18.6,yaw:Math.PI,v:0,st:0,r:1.050,maks:21,gas:7.5}];kend.forEach(k=>adegan.add(k.o));
-const sorot=new THREE.SpotLight('#fff0cf',0,34,.55,.6,1.300);adegan.add(sorot,sorot.target);
-let naik=null,dorong=false,cy=Math.PI,cp=.2,jarak=4.2,pertama=false,diamTikus=9;
+// mode ringan tidak memakai lampu sorot sendiri (tiap lampu dihitung di setiap piksel); lampu jalan terdekat dipinjam jadi lampu depan
+const sorot=RINGAN?null:new THREE.SpotLight('#fff0cf',0,34,.55,.6,1.300);if(sorot)adegan.add(sorot,sorot.target);
+let naik=null,dorong=false,cy=Math.PI,cp=.2,jarak=3.3,pertama=false,diamTikus=9;
 
 /* ---------- hemat gambar ----------
    Yang jauh atau di luar pandangan kamera disembunyikan sekaligus rangkanya tidak dihitung. Radius 12 m selalu tampil supaya bayangannya tetap ada. */
@@ -211,7 +213,7 @@ function gerakWarga(dt){for(const n of warga){
   if(naik&&Math.abs(naik.v)>1.500){const dx=n.x-naik.x,dz=n.z-naik.z,r=Math.hypot(dx,dz);if(r<naik.r+1.1&&!n.kursi){n.x+=dx/r*dt*6;n.z+=dz/r*dt*6;naik.v*=1-dt*4;if(!(n.marah>jamMain)){n.marah=jamMain+6;ucap(n,pilih(NASKAH.marah),true);S.rep=Math.max(0,S.rep-.05)}}}
   n.o.position.set(n.x,.03,n.z);n.o.rotation.y=n.yaw;
   const da=Math.hypot(aku.x-n.x,aku.z-n.z);n.o.userData.tengok=da<3.4&&!naik&&(n.st==='antre'||n.o.userData.bicara>0||da<2.2)?[selisih(n.yaw,Math.atan2(aku.x-n.x,aku.z-n.z)),n.kursi&&!n.jalur.length?-.25:0]:n.st==='belanja'?[Math.sin(jamMain*.6+n.laju*40)*.45,.28]:null;
-  n.ak=(n.ak||0)+dt;n.hit=(n.hit||0)+1;if(n.o.visible&&(d<17||n.hit%(d<40?3:5)===0)){pose(n.o,n.jalur.length?'jalan':n.st==='duduk'||n.st==='makan'?n.st:n.st==='belanja'&&n.rendah?'jongkok':'diam',n.v,Math.min(.15,n.ak));n.ak=0}}
+  n.ak=(n.ak||0)+dt;n.hit=(n.hit||0)+1;if(n.o.visible&&(d<17||n.hit%(d<40?kunci30?2:3:5)===0)){pose(n.o,n.jalur.length?'jalan':n.st==='duduk'||n.st==='makan'?n.st:n.st==='belanja'&&n.rendah?'jongkok':'diam',n.v,Math.min(.15,n.ak));n.ak=0}}
   sajikan();
   for(const p of penjual)if(tampak(p.o,45))pose(p.o,'diam',0,dt);
   for(const p of pedagang){const d=Math.hypot(p.x-kam.position.x,p.z-kam.position.z),a=Math.hypot(aku.x-p.x,aku.z-p.z);tampak(p.o,JAUH);p.o.userData.badan.castShadow=d<(RINGAN?13:20);p.ak+=dt;if(!p.o.visible||(d>17&&++p.hit%4))continue;p.o.userData.tengok=a<4.5&&!naik?[selisih(p.o.rotation.y,Math.atan2(aku.x-p.x,aku.z-p.z)),0]:null;pose(p.o,p.gaya,0,Math.min(.15,p.ak));p.ak=0}
@@ -323,7 +325,7 @@ function jalanDapur(dt){
         if(p){n.p=p;pergi(n,...keDunia((1-i)*.95,1.45),'keantre');C.antre[i]=n;gambarKartu(i);if(mode==='masak')bunyi(440)}else if(n&&mode==='masak')info('Dagangan habis. Belanja dulu di Toko Sembako.')}}}
   if(desis)desis.gain.value=S.bisu||mode==='jeda'?0:Math.min(.07,nyala*.014);
   // minyak mendidih dan gelembung di sekitar gorengan
-  MK.uT.value=MK.uW.value=jamMain;putarKipas(jamMain);aturDekat(aku.x,aku.z);MK.uP.value=campur(MK.uP.value,Math.min(1,nyala/4),Math.min(1,dt*3));const ada=C.wajan.map((x,i)=>x&&tahap(x)<2?i:-1).filter(i=>i>=0),bs=mode==='masak'||Math.hypot(aku.x-GB.x,aku.z-GB.z)<6;gelembung.visible=ada.length>0&&bs&&DA.alat!=='arang';
+  MK.uT.value=MK.uW.value=jamMain;putarKipas(jamMain);aturDekat(aku.x,aku.z,[kam.position.x,kam.position.z,arX,arZ,arC]);MK.uP.value=campur(MK.uP.value,Math.min(1,nyala/4),Math.min(1,dt*3));const ada=C.wajan.map((x,i)=>x&&tahap(x)<2?i:-1).filter(i=>i>=0),bs=mode==='masak'||Math.hypot(aku.x-GB.x,aku.z-GB.z)<6;gelembung.visible=ada.length>0&&bs&&DA.alat!=='arang';
   if(gelembung.visible){for(let i=0;i<120;i++){const w=wj[ada[i%ada.length]].position,f=(jamMain*(1.1+(i%7)*.17)+i*.377)%1,put=Math.floor(jamMain*(1.1+(i%7)*.17)+i*.377),a=i*2.399+put*1.3,r=.046+((i*37+put*17)%23)/23*.024,z=(.0025+((i*13)%11)/11*.0052)*Math.sin(Math.min(1,f*1.15)*Math.PI*.62);_gm.makeScale(z,z*.8,z).setPosition(w.x+Math.cos(a)*r,1.1085,w.z+Math.sin(a)*r);gelembung.setMatrixAt(i,_gm)}gelembung.instanceMatrix.needsUpdate=true}
   uap.forEach((s,i)=>{const w=i<8,u=s.userData;u.f=(u.f+dt*.45)%1;const hidup=w?nyala>0:S.stok[BB.k]>0&&DA.alat!=='arang';s.material.opacity=hidup?Math.sin(u.f*Math.PI)*.2:0;s.position.set((w?.5:-.16)+Math.sin(i*2.1+u.f*3)*.12,1.18+u.f*.7,-.16+Math.cos(i*1.7)*.1);s.scale.setScalar(.12+u.f*.28)});
   if(ubah)gambarDapur();
@@ -539,7 +541,7 @@ const L=$('layar');let geser=null;
 L.addEventListener('pointerdown',e=>{audio();if(panelBuka)return;if(mode==='masak')return ketuk3D(e);if(e.pointerType==='mouse')try{L.requestPointerLock?.()?.catch?.(()=>{})}catch{}geser={id:e.pointerId,x:e.clientX,y:e.clientY};try{L.setPointerCapture(e.pointerId)}catch{}});
 L.addEventListener('pointermove',e=>{if(mode!=='main'||panelBuka)return;if(document.pointerLockElement===L)lihat(e.movementX,e.movementY,.0024);else if(geser&&geser.id===e.pointerId){lihat(e.clientX-geser.x,e.clientY-geser.y,.0055);geser.x=e.clientX;geser.y=e.clientY}});
 for(const n of['pointerup','pointercancel'])L.addEventListener(n,()=>geser=null);
-L.addEventListener('wheel',e=>{jarak=jepit(jarak+e.deltaY*.004,2.2,9);e.preventDefault()},{passive:false});
+L.addEventListener('wheel',e=>{jarak=jepit(jarak+e.deltaY*.004,1.9,8);e.preventDefault()},{passive:false});
 const sinarR=new THREE.Raycaster();function ketuk3D(e){sinarR.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),kam);const k=sinarR.intersectObjects(wj.filter(m=>m.visible),false)[0];if(k){angkat(k.object.userData.i);return gambarDapur()}
   const n=C.antre.findIndex(n=>n&&sinarR.intersectObject(n.o,true).length);if(n>=0)layani(n)}
 const st=$('stik');let sid=null;const gs2=e=>{const r=st.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/46,y=(e.clientY-r.top-r.height/2)/46;const d=Math.hypot(x,y);if(d>1){x/=d;y/=d}stik.x=x;stik.y=-y;st.firstChild.style.transform=`translate(${x*40}px,${y*40}px)`};
@@ -651,33 +653,51 @@ function perbarui(dt){jamMain+=dt;if(!panelBuka||mode==='awal')aturSeberang(SEBE
   if(!panelBuka){S.menit=(S.menit+dt*(S.menit>1005&&S.menit<1110?.4:1))%1440;S.energi=Math.max(0,S.energi-dt*.05);siapPandang();jalanDapur(dt);jalanMisi(dt);jalanUsaha(dt);jalanObrol(dt);gerakWarga(dt);gerakLalin(dt);gerak(dt)}
   else if(mode==='awal'){siapPandang();gerakWarga(dt);gerakLalin(dt);gerak(dt)}else{if(desis)desis.gain.value=0;if(mesinG)mesinG.gain.value=0}
   gerakKamera(dt);
-  sorot.intensity=naik?gelap*90:0;if(naik){sorot.position.set(naik.x+Math.sin(naik.yaw)*.9,1,naik.z+Math.cos(naik.yaw)*.9);sorot.target.position.set(naik.x+Math.sin(naik.yaw)*12,0,naik.z+Math.cos(naik.yaw)*12)}
+  if(!sorot){if(naik&&gelap>.05){lampuLuar[0].position.set(naik.x+Math.sin(naik.yaw)*5,1.7,naik.z+Math.cos(naik.yaw)*5);lampuLuar[0].intensity=gelap*45}}else if(sorot.intensity=naik?gelap*90:0,naik){sorot.position.set(naik.x+Math.sin(naik.yaw)*.9,1,naik.z+Math.cos(naik.yaw)*.9);sorot.target.position.set(naik.x+Math.sin(naik.yaw)*12,0,naik.z+Math.cos(naik.yaw)*12)}
   langit.position.copy(kam.position);armada.gambar(lalin,kam,terangLampu,dt);
   if((kecil-=dt)<0){kecil=.12;aturWaktu(S.menit,aku.x,aku.z);
     $('uang').textContent=rp(S.uang);const m=S.menit|0;$('jam').textContent=String(m/60|0).padStart(2,'0')+'.'+String(m%60).padStart(2,'0');$('rep').textContent=S.rep.toFixed(1).replace('.',',');$('bSuara').setAttribute('aria-pressed',!!S.bisu);$('energi').style.transform=`scaleX(${S.energi/100})`;
     document.body.classList.toggle('menyetir',!!naik);$('laju').hidden=!naik;if(naik){const r=naik.v<.3?'Mundur':'Rem';if($('tRem').textContent!==r)$('tRem').textContent=r}if(naik)$('laju').textContent=Math.round(Math.abs(naik.v)*3.6)+' km/jam';tugas();gambarAksi()}
-  if(mode==='main'&&(petaT=!petaT||!RINGAN))gambarPeta();gambarUcap();if((simpanT+=dt)>10&&!panelBuka){simpanT=0;simpan()}
+  if(mode==='main'&&(petaT=!petaT||!RINGAN||kunci30))gambarPeta();gambarUcap();if((simpanT+=dt)>10&&!panelBuka){simpanT=0;simpan()}
 }
 let petaT=false,langkah=1/60;
-function putar(t){requestAnimationFrame(putar);const nyata=(t-akhir)/1000;akhir=t;if(document.hidden)return;
+/* Ritme gambar. Kalau komputer tidak sanggup mengejar tiap refresh layar, jeda antar-gambar meloncat-loncat (16 lalu 33 ms) dan itu yang
+   terasa patah-patah. Lebih halus dikunci rata di sekitar 30, lalu sisa tenaganya dipakai untuk resolusi yang tajam.
+   selangV = jarak antar-refresh; laptop sering turun ke 48 Hz saat memakai baterai, dan 48 tidak bisa dibagi rata jadi 30, jadi di sana resolusinya dulu yang mengalah. */
+let kunci30=RINGAN&&!sentuh,gagal60=kunci30,selangV=16.7,akhirV=0,lewat=false,sibukF=0;
+const bagi=()=>Math.max(1,Math.round((kunci30||(panelBuka&&mode!=='awal')?33.4:16.7)/selangV)),bisaKunci=()=>Math.round(33.4/selangV)*selangV<36;
+const ukurLayar=()=>new Promise(ok=>{const d=[];let a=0;const f=t=>{if(a)d.push(t-a);a=t;if(d.length<15)requestAnimationFrame(f);else{d.sort((x,y)=>x-y);selangV=jepit(d[7],6,24);ok()}};requestAnimationFrame(f);setTimeout(ok,1200)});
+// detak layar hanya dipercaya kalau puluhan contohnya seragam; saat GPU sibuk jaraknya acak dan diabaikan
+const detak=[];function catatDetak(dv){if(detak.push(dv)<60)return;detak.sort((a,b)=>a-b);if(detak[48]-detak[6]<1.2&&detak[30]<24)selangV=detak[30];detak.length=0}
+function putar(t){requestAnimationFrame(putar);const dv=t-akhirV,n=bagi();akhirV=t;if(dv>5&&(lewat||dv<selangV*.9))catatDetak(dv);
+  if(lewat=n>1&&t-akhir<(n-.5)*selangV)return;
+  const mulaiF=performance.now(),nyata=(t-akhir)/1000;akhir=t;if(document.hidden)return;
   // jeda antar-frame diratakan supaya gerakan tidak ikut tersendat saat satu frame terlambat
   langkah=nyata>.25?1/60:campur(langkah,Math.max(0,nyata),.3);perbarui(Math.min(.05,langkah));R.shadowMap.needsUpdate=(genap=!genap);
-  aturMutu(nyata);R.render(adegan,kam)} // mutu diatur sebelum menggambar: mengganti ukuran kanvas menghapus isinya, jadi layar sempat kosong
-/* Resolusi otomatis: dinilai tiap 60 frame, sasarannya 50 fps ke atas. Kalau menurunkan resolusi ternyata tidak menolong
-   (yang lambat bukan jumlah piksel), resolusinya dikembalikan supaya gambar tidak buram percuma. */
-let jumlahF=0,lamaF=0,sebelum=0,tahan=0;
+  aturMutu(nyata);R.render(adegan,kam);sibukF+=performance.now()-mulaiF} // mutu diatur sebelum menggambar: mengganti ukuran kanvas menghapus isinya, jadi layar sempat kosong
+/* Mutu otomatis. Dicoba secepat layar dulu; kalau tidak sanggup, dikunci di 30 dengan resolusi penuh. Resolusi turun kalau 30 pun tidak terkejar
+   (atau kalau tidak bisa dikunci), dan dikembalikan kalau menurunkannya ternyata tidak menolong. Sesekali 60 dicoba lagi bila bebannya tampak ringan. */
+let jumlahF=0,lamaF=0,telatF=0,sebelum=0,tahan=0,coba=8,cobaLama=8,uji60=false,saranCas=false,kunciCas=false;
 function gantiRasio(r){rasio=r;R.setPixelRatio(r);ukur();bingkai=0}
-function aturMutu(nyata){if(++bingkai<20||nyata>.25)return;jumlahF++;lamaF+=nyata;if(jumlahF<60)return;const rt=lamaF/jumlahF;jumlahF=lamaF=0;
-  if(sebelum){const s=sebelum;sebelum=0;if(rt>s.rt*.95){tahan=20;return gantiRasio(s.rasio)}}
+function gantiRitme(k){kunci30=k;kunciCas=k&&!bisaKunci();uji60=!k;bingkai=jumlahF=lamaF=telatF=sibukF=sebelum=tenang=0;if(k){gagal60=true;coba=cobaLama=Math.min(500,cobaLama*3);rasioMaks=RAWAL;if(rasio!==RAWAL)gantiRasio(RAWAL)}}
+function aturMutu(nyata){if(tahan>=1e8||panelBuka)return;if(++bingkai<20||nyata>.25){sibukF=0;return}const jeda=bagi()*selangV/1000;jumlahF++;lamaF+=nyata;if(nyata>jeda*1.25)telatF++;if(jumlahF<(uji60?30:kunci30?40:60))return;
+  const rt=lamaF/jumlahF,telat=telatF/jumlahF,sibuk=sibukF/jumlahF,bisa=bisaKunci();jumlahF=lamaF=telatF=sibukF=0;
+  if(kunci30&&!bisa&&!kunciCas){kunci30=false;sebelum=0;return}
+  if(!kunci30&&bisa){if(rt<jeda*1.08&&telat<.12){uji60=false;sebelum=0;return}
+    if(gagal60||rasio<=RAWAL*.8||(sebelum&&rt>sebelum.rt*.95))return gantiRitme(true);sebelum={rt,telat,rasio};return gantiRasio(rasio*.85)}
+  if(sebelum){const s=sebelum;sebelum=0;if(rt>s.rt*.94&&telat>s.telat*.7){if(!kunci30&&rt>1/36)return gantiRitme(true);tahan=20;rasioMaks=RAWAL;return gantiRasio(kunci30?s.rasio:RAWAL)}}
   if(tahan>0){tahan--;return}
-  if(rt>1/50&&rasio>RMIN){sebelum={rt,rasio};rasioMaks=rasio;tenang=0;gantiRasio(Math.max(RMIN,rasio*.85))}
-  else if(rt<1/58&&rasio<rasioMaks*.95&&++tenang>20){tenang=0;gantiRasio(Math.min(rasioMaks*.95,rasio*1.08))}}
+  if(kunci30&&telat<.05&&sibuk<12&&--coba<=0)return gantiRitme(false);
+  if(!bisa&&telat>.3&&!saranCas&&selangV>19){saranCas=true;info(`Layar sedang berjalan di ${Math.round(1000/selangV)} Hz, biasanya karena memakai baterai. Colok charger supaya gerakannya lebih halus.`)}
+  if(!bisa&&!kunci30&&rasio<=RMIN&&telat>.3&&rt>1/36)return gantiRitme(true); // di 48 Hz kuncinya jatuh di 24: lebih jarang, tapi rata
+  if(telat>.15&&rasio>RMIN){sebelum={rt,telat,rasio};rasioMaks=rasio;tenang=0;gantiRasio(Math.max(RMIN,rasio*.88))}
+  else if(telat<.04&&rasio<rasioMaks*.95&&++tenang>20){tenang=0;gantiRasio(Math.min(rasioMaks*.95,rasio*1.08))}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(mode==='main'||mode==='masak'))menu()});
 addEventListener('touchstart',()=>{sentuh=true;document.body.classList.add('sentuh')},{once:true,passive:true});if(sentuh)document.body.classList.add('sentuh');
 let sudah=false;function mulai(d){if(sudah)return;sudah=true;let s=d&&d.stok?d:null;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch{}
   if(s&&s.stok){const b=baru();S={...b,...s,stok:{...b.stok,...s.stok},up:{...s.up},usaha:{...b.usaha,...s.usaha},cabang:Object.fromEntries(Object.entries(b.cabang).map(([k,v])=>[k,{...v,...s.cabang?.[k]}]))};for(const [a,c] of[['pangsit','mandu'],['siomay','odeng'],['telurm','topoki'],['ceker','udang'],['mim','kuahk']])if(S.stok[a]!==undefined){S.stok[c]+=S.stok[a];delete S.stok[a]} // bahan mi ayam dari simpanan lama
     if(!s.senja){S.menit=1035;S.senja=1}}
-  pasangSimpanan();aturWaktu(S.menit,0,0);kam.position.set(0,1.900,zAwal());kam.lookAt(0,1.250,7);$('muatTeks').textContent='Menyalakan lampu dan kompor...';wj[0].visible=true;siapkan().finally(()=>{wj[0].visible=false;akhir=performance.now();awal();$('muat').remove();requestAnimationFrame(putar)})}
+  pasangSimpanan();aturWaktu(S.menit,0,0);kam.position.set(0,1.900,zAwal());kam.lookAt(0,1.250,7);$('muatTeks').textContent='Menyalakan lampu dan kompor...';wj[0].visible=true;siapkan().then(ukurLayar,ukurLayar).then(()=>{wj[0].visible=false;akhir=performance.now();awal();$('muat').remove();requestAnimationFrame(putar)})}
 async function siapkan(){pantulanKota(R);pisahBahan();aturDekat(aku.x,aku.z);aturWaktu(S.menit,0,0);const t=[topG,gelembung,tas,tanda,...SAJI].map(o=>[o,o.visible]);for(const k in MK.topping)topG.add(new THREE.Mesh(...MK.topping[k]));t.forEach(a=>a[0].visible=true);// tekstur dikirim ke GPU sebelum shader dikompilasi; kalau sesudahnya, ia ikut mengantre jauh lebih lama
   const tx=new Set();adegan.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))for(const k in m)if(m[k]?.isTexture&&!m[k].isRenderTargetTexture&&m[k].image)tx.add(m[k])});for(const q of tx){R.initTexture(q);await new Promise(r=>setTimeout(r))}
   const p=R.compileAsync?R.compileAsync(adegan,kam):null;t.forEach(a=>a[0].visible=a[1]);if(p)await Promise.race([p,new Promise(r=>setTimeout(r,15000))]);topG.clear();gambarGerobak();

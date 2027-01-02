@@ -3,6 +3,11 @@ const acak=(a,b)=>a+Math.random()*(b-a), pilih=a=>a[Math.random()*a.length|0], j
 // Acak berbenih supaya kota selalu sama
 let benih=7;const ac=(a=0,b=1)=>{benih=(benih*16807)%2147483647;return a+benih/2147483647*(b-a)}, pl=a=>a[ac(0,a.length)|0];
 
+/* Ribuan benda di adegan jarang bergerak. Matriksnya hanya disusun ulang kalau posisi, putaran, ukuran, atau induknya berubah. */
+THREE.Object3D.prototype.updateMatrix=function(){const p=this.position,q=this.quaternion,s=this.scale,c=this._mc??=new Float64Array(10);
+  if(this._mp===this.parent&&c[0]===p.x&&c[1]===p.y&&c[2]===p.z&&c[3]===q._x&&c[4]===q._y&&c[5]===q._z&&c[6]===q._w&&c[7]===s.x&&c[8]===s.y&&c[9]===s.z)return;
+  c[0]=p.x;c[1]=p.y;c[2]=p.z;c[3]=q._x;c[4]=q._y;c[5]=q._z;c[6]=q._w;c[7]=s.x;c[8]=s.y;c[9]=s.z;this._mp=this.parent;this.matrix.compose(p,q,s);this.matrixWorldNeedsUpdate=true};
+
 /* ---------- penggabung geometri: banyak bagian kecil jadi satu mesh berwarna ---------- */
 const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),_v=new THREE.Vector3(),_s=new THREE.Vector3(),_c=new THREE.Color();
 function P(g,warna,x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=sx,sz=sx){
@@ -221,6 +226,12 @@ function aturWaktu(menit,px,pz){
   for(const l of lampuDalam)l.intensity=campur(24,72,m);
   const dkt=LAMPU.map(p=>[Math.hypot(p[0]-px,p[1]-pz),p]).sort((a,b)=>a[0]-b[0]);lampuLuar.forEach((l,i)=>{l.position.set(dkt[i][1][0],5.600,dkt[i][1][1]);l.intensity=m*85});
 }
+/* Mode ringan: cahaya sekitar yang lembut dihitung dengan rumus (dicocokkan dengan langit di buatPantulan), bukan dibaca dari tekstur di tiap piksel. */
+if(RINGAN){const a=[0,0,0],b=[[0,0,0],[0,0,0],[0,0,0]],N=6000,m=Math.sqrt(.25+.36+.36),lk=(p,q,t)=>p.map((v,i)=>v+(q[i]-v)*t);
+  for(let i=0;i<N;i++){const y=1-2*(i+.5)/N,r=Math.sqrt(1-y*y),f=i*2.399963,d=[r*Math.cos(f),y,r*Math.sin(f)],t=jepit(((d[0]*.5+d[1]*.6+d[2]*.6)/m-.93)/.05,0,1),k=t*t*(3-2*t),c=y>0?lk([1.1,1,.9],[.35,.55,.95],Math.pow(y,.6)):lk([.5,.42,.34],[.2,.17,.14],-y);
+    [7,6,4.6].forEach((w,j)=>{const v=(c[j]+w*k)/N;a[j]+=v;for(let e=0;e<3;e++)b[e][j]+=2*v*d[e]})}
+  const v3=q=>'vec3('+q.map(v=>v.toFixed(4)).join(',')+')',S=THREE.ShaderChunk,n='envmap_physical_pars_fragment',L='vec4 envMapColor = textureCubeUV( envMap, worldNormal, 1.0 );';
+  S[n]=S[n].replace(L,`vec4 envMapColor = vec4(max(vec3(0.),${v3(a)}+worldNormal.x*${v3(b[0])}+worldNormal.y*${v3(b[1])}+worldNormal.z*${v3(b[2])}),1.);`)}
 function buatPantulan(r){const s=new THREE.Scene(),g=new THREE.SphereGeometry(20,24,12);s.add(new THREE.Mesh(g,new THREE.ShaderMaterial({side:THREE.BackSide,vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 d;void main(){vec3 c=d.y>0.?mix(vec3(1.1,1.0,.9),vec3(.35,.55,.95),pow(d.y,.6)):mix(vec3(.5,.42,.34),vec3(.2,.17,.14),-d.y);c+=vec3(7.,6.,4.6)*smoothstep(.93,.98,dot(normalize(d),normalize(vec3(.5,.6,.6))));gl_FragColor=vec4(c,1.);}'})));
   const p=new THREE.PMREMGenerator(r),t=p.fromScene(s,.02).texture;p.dispose();return t}
 /* pantulan suasana kota untuk kaca dan cat mobil: langit, deretan gedung di cakrawala, aspal */

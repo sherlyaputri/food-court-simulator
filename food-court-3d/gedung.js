@@ -43,9 +43,10 @@ const _t4=(x,y,z,ry=0,s=1,rx=0)=>new THREE.Matrix4().compose(new THREE.Vector3(x
 function sebar(n,L,{lod=0,bayang=true,warna=false,bahan:o={}}={}){const p=perabot(n,o),m=new THREE.InstancedMesh(p.geo[Math.min(lod,p.geo.length-1)],p.mat,L.length);L.forEach((a,i)=>{m.setMatrixAt(i,_t4(a[0],a[1],a[2],a[3]||0,a[4]||1));if(warna)m.setColorAt(i,_c.set(a[5]||'#fff'))});m.castShadow=bayang;m.receiveShadow=true;m.computeBoundingSphere();adegan.add(m);return m}
 
 // Tingkat detail: benda di dekat pemain memakai model rapat, sisanya model ringan. Disusun ulang saat pemain bergeser.
-const DEKAT=[];let _dx=1e9,_dz=0;
+// Yang di belakang kamera dan jauh tidak ikut dikirim ke GPU. pandang = [x kamera, z kamera, arah x, arah z, cos setengah sudut pandang].
+const DEKAT=[];let _dx=1e9,_dz=0,_dp=[0,0,0,0,-2];
 function sebarDekat(rapat,ringan,L,jarak,bahan,warna){const buat=g=>{if(!g)return null;const m=new THREE.InstancedMesh(g,bahan,L.length);if(warna)m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(L.length*3),3);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.count=0;adegan.add(m);return m};DEKAT.push({a:buat(rapat),b:buat(ringan),L:L.map(l=>[l[0],l[2],_t4(l[0],l[1],l[2],l[3],l[4]||1),new THREE.Color(l[5]||'#fff')]),jarak,warna})}
-function aturDekat(x,z){if(Math.hypot(x-_dx,z-_dz)<1.5)return;_dx=x;_dz=z;for(const d of DEKAT){let i=0,j=0;for(const [X,Z,m,w] of d.L){const r=Math.hypot(X-x,Z-z);if(r<d.jarak){d.a.setMatrixAt(i,m);if(d.warna)d.a.setColorAt(i,w);i++}else if(d.b&&r<60){d.b.setMatrixAt(j,m);if(d.warna)d.b.setColorAt(j,w);j++}}
+function aturDekat(x,z,p=[x,z,0,0,-2]){if(Math.hypot(x-_dx,z-_dz)<1.5&&Math.hypot(p[0]-_dp[0],p[1]-_dp[1])<1.5&&p[2]*_dp[2]+p[3]*_dp[3]>(p[4]===-2&&_dp[4]===-2?-1:.989)&&Math.abs(p[4]-_dp[4])<.06)return;_dx=x;_dz=z;_dp=p;const [kx,kz,ax,az,ac]=p;for(const d of DEKAT){let i=0,j=0;for(const [X,Z,m,w] of d.L){const r=Math.hypot(X-x,Z-z),ux=X-kx,uz=Z-kz,u=Math.hypot(ux,uz);if(u>12&&ux*ax+uz*az<u*ac)continue;if(r<d.jarak){d.a.setMatrixAt(i,m);if(d.warna)d.a.setColorAt(i,w);i++}else if(d.b&&r<60){d.b.setMatrixAt(j,m);if(d.warna)d.b.setColorAt(j,w);j++}}
   for(const [m,n] of[[d.a,i],[d.b,j]])if(m){m.count=n;m.visible=n>0;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}}}
 
 /* ---------- kaca dengan ruangan di baliknya (interior mapping) ---------- */
