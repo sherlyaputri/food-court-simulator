@@ -20,4 +20,4 @@ const Suara=(()=>{
         const d=w-A.currentTime;h.sampai=performance.now()+d*1000+400;h.mulai?.(d)}).catch(()=>k.tutup())}
     else setTimeout(()=>k.tutup(),lama(t)*1000);
     return h}
-  return{ucapkan,siap,lama,sibuk:()=>aktif.length>0,diam(){for(const k of [...aktif])k.h.henti()},jumlah:()=>PROFIL.filter(p=>REKAMAN[p]).length}})();
+  return{ucapkan,siap,lama,sibuk:()=>aktif.length>0,penting:()=>aktif.some(k=>k.penting),diam(){for(const k of [...aktif])k.h.henti()},jumlah:()=>PROFIL.filter(p=>REKAMAN[p]).length}})();
